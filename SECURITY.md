@@ -61,7 +61,7 @@ with a test:
 | The CLI masks secrets and reports failures without traces | `CliTest::testDebugMasksEncryptedValuesUnlessRevealed`, `testExampleGenerateNeverCopiesMultilineBodies`, `testDecryptWithWrongKeyExitsOneWithACleanMessage` |
 | Environment names cannot traverse paths | `ProcessEnvironmentTest::anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
 | The process environment is not overwritten in Immutable mode | `ProcessEnvironmentTest::aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting` |
-| No secrets committed | `tools/secret-scan.php` and its self-test |
+| No secrets committed | `kcode secret:scan` and its self-test |
 
 ## Supply Chain
 
@@ -72,8 +72,9 @@ with a test:
   Composer home, with no path repository.
 - `composer security` validates the manifest and the lock, audits the
   runtime lock and the toolchain lock (`.kcode/composer.lock`) for
-  advisories, and scans the tree for secrets; a reviewed sample in a test
-  or a document carries the marker `secret-scan:allow` on its line.
+  advisories, and scans the tree for secrets with `kcode secret:scan`,
+  which has no allow marker: a test sample that would read as a
+  credential is split at the URL scheme or built from two literals.
 - `composer sbom` writes a CycloneDX 1.5 document; CI keeps it as a build
   artifact.
 - The toolchain is pinned in `devkit.php`; CI installs kcode with a verified

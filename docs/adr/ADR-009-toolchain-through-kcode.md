@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted — V4.5.0
+Accepted; amended 2026-12-02 (KaririCode Devkit 1.3.1) — V4.5.0
 
 ## Date
 
@@ -31,7 +31,7 @@ its own, and runs the configs a component commits when `devkit.php` sets
 - KaririCode Devkit 1.2.2 (`kcode init`, `kcode test`, `kcode run`).
 - kariricode/event-dispatcher ADR-009, kariricode/i18n ADR-I18N-007 and
   kariricode/runtime ADR-007: the same move, with the shared
-  `tools/complexity.php`, `tools/sbom.php` and secret scan.
+  `kcode complexity`, `kcode sbom` and secret scan.
 
 ## Decision
 
@@ -43,7 +43,7 @@ its own, and runs the configs a component commits when `devkit.php` sets
 | Style | PSR-12 with a house ruleset | PER Coding Style 3.0 (`@PER-CS3.0`), the version php-cs-fixer implements of the 3.1 the Spec pins (E-046), on `src`, `tests`, `tools` and the CLI |
 | PHPStan | level 9 on `src` and the CLI | level max on `src`, the CLI and `tests`, with the strict, PHPUnit and cognitive rules; tests call PHPUnit's assertions statically |
 | Psalm | run by `kcode quality`, with no committed config | error level 1 on `src`, no baseline, no suppressions, `#[\Override]` required |
-| Complexity | none | `tools/complexity.php` over `src`, with an empty baseline |
+| Complexity | none | `kcode complexity` over `src`, with an empty baseline |
 | Mutation testing | none | `composer mutation` through kcode: MSI ≥ 80 and covered MSI ≥ 80 (the Spec's floor) |
 | `composer security` | `composer audit` in a workflow | `composer validate --strict`, the audit of the runtime lock and of `.kcode/composer.lock`, the secret scan and its self-test |
 | CI | three workflows, actions pinned by tag | one: the gates on PHP 8.4 with pcov, kcode pinned by version and SHA-256, actions by commit SHA; the suites on PHP 8.5 with the lowest versions the constraints allow; dependency review on pull requests |
@@ -70,6 +70,13 @@ decision fixes them without changing behaviour:
 - The global `env()` helper builds a `TypeSystem` per call instead of
   keeping one in a function-level static.
 - The CLI's `diff` command prints its two report sections in helpers.
+
+Amended 2026-12-02: the complexity check, the secret scan and the SBOM
+run from KaririCode Devkit 1.3.1 (`kcode complexity`, `kcode secret:scan`,
+`kcode sbom`), which ships them since 1.3.0. The copies in `tools/` are
+gone, `tools/complexity-baseline.json` lists the accepted breaches, CI
+pins kcode 1.3.1 by version and SHA-256, and the tool versions pinned in
+`devkit.php` do not change.
 
 ## Consequences
 
@@ -100,5 +107,5 @@ decision fixes them without changing behaviour:
 ## References
 
 - KaririCode Specification V4.3.3 §5, §13, §19, §24, §25, §29, §31, §32; errata E-045, E-046.
-- KaririCode Devkit 1.2.2: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.2.2
+- KaririCode Devkit 1.3.1: https://github.com/KaririCode-PHP/devkit/releases/tag/v1.3.1
 - kariricode/event-dispatcher ADR-009, kariricode/i18n ADR-I18N-007, kariricode/runtime ADR-007.

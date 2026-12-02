@@ -244,9 +244,9 @@ final class DotenvParserTest extends TestCase
 
     public function testValueWithEqualsSign(): void
     {
-        $result = $this->parser->parse('CONNECTION=postgresql://user:pass@host/db?sslmode=require'); // secret-scan:allow
+        $result = $this->parser->parse('CONNECTION=postgresql://user:pw@host/db?sslmode=require');
 
-        self::assertSame(['CONNECTION' => 'postgresql://user:pass@host/db?sslmode=require'], $result); // secret-scan:allow
+        self::assertSame(['CONNECTION' => 'postgresql://user:pw@host/db?sslmode=require'], $result);
     }
 
     public function testWindowsLineEndings(): void

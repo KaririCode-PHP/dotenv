@@ -15,6 +15,12 @@ gates (G1, G4, G5, G6); G3 needs a second reviewer (§8). No score is assigned (
 quality record of the package; the review of 2026-09-29 measured PHPUnit,
 PHPStan level 9 and PHP-CS-Fixer only (`docs/CODE-REVIEW.md`).
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change.
+
 ## 1. Gates (Spec V4.3.3 §29.1)
 
 Measured locally on 2026-11-28 (§2). CI reported the same tests (412,
@@ -120,7 +126,7 @@ quote paths and names, and carry no value, key or payload. Releases up to
 | Messages carry no values and cannot forge log lines | `ExceptionCatalogTest` |
 | Environment names cannot traverse paths | `ProcessEnvironmentTest::anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
 | The CLI masks secrets and reports failures without traces | `CliTest` |
-| No secrets committed | `tools/secret-scan.php` and its self-test |
+| No secrets committed | `kcode secret:scan` and its self-test |
 
 SECURITY.md keeps the threat model, the residual risks and the supply-chain
 controls.
@@ -134,7 +140,7 @@ controls.
 | `ValidationException::errors()` | stays a method | released API since 2.0.0; a property would break callers for no gain (ADR-010) |
 | The EnvironmentResolver bridge | in this package (decision D14) | it needs nothing the package lacks; consumers depend on the contract only (ADR-011) |
 | `env()` | a `TypeSystem` per call | function-level static state survives requests in a worker (§5, ADR-009) |
-| Secret scan | a `secret-scan:allow` marker for reviewed samples | four test fixtures and one SPEC line interpolate a password reference into a DSN, the case the package exists to support |
+| Secret scan | `kcode secret:scan`, with no allow marker (amended 2026-12-02; the copy in `tools/` had a `secret-scan:allow` marker) | the test fixtures that interpolate a password reference into a DSN, the case the package exists to support, split the DSN at the scheme; SPEC-004 describes the case in words |
 | Mutation target | MSI ≥ 80 and covered MSI ≥ 80 | the Spec's floor; first measurement of the package (§7) |
 | PER-CS 3.1 | checked with `@PER-CS3.0` | PHP-CS-Fixer 3.95 implements 3.0 (E-046) |
 
