@@ -31,7 +31,7 @@ its own, and runs the configs a component commits when `devkit.php` sets
 - KaririCode Devkit 1.2.2 (`kcode init`, `kcode test`, `kcode run`).
 - kariricode/event-dispatcher ADR-009, kariricode/i18n ADR-I18N-007 and
   kariricode/runtime ADR-007: the same move, with the shared
-  `kcode complexity`, `kcode sbom` and secret scan.
+  `tools/complexity.php`, `tools/sbom.php` and secret scan.
 
 ## Decision
 
