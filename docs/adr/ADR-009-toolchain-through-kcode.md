@@ -40,7 +40,7 @@ its own, and runs the configs a component commits when `devkit.php` sets
 | Tools | `require-dev`: PHPUnit, PHPStan, PHP-CS-Fixer | `devkit.php`: PHPUnit 11.5.56, PHPStan 2.3.7 with phpstan-strict-rules 2.1.2, phpstan-phpunit 2.1.4 and tomasvotruba/cognitive-complexity 1.2.0, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5 |
 | `require-dev` | the three tools | empty: the suites need nothing beyond the runtime |
 | `composer.lock` | ignored | committed, resolved from Packagist with a clean Composer home; `export-ignore` |
-| Style | PSR-12 with a house ruleset | PER Coding Style 3.0 (`@PER-CS3.0`), the version php-cs-fixer implements of the 3.1 the Spec pins (E-046), on `src`, `tests`, `tools` and the CLI |
+| Style | PSR-12 with a house ruleset | PER Coding Style 3.0 (`@PER-CS3.0`), the version php-cs-fixer implements of the 3.1 the Spec pins (E-046), on `src`, `tests` and the CLI |
 | PHPStan | level 9 on `src` and the CLI | level max on `src`, the CLI and `tests`, with the strict, PHPUnit and cognitive rules; tests call PHPUnit's assertions statically |
 | Psalm | run by `kcode quality`, with no committed config | error level 1 on `src`, no baseline, no suppressions, `#[\Override]` required |
 | Complexity | none | `kcode complexity` over `src`, with an empty baseline |
