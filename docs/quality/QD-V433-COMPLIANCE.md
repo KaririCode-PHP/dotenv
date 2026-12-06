@@ -2,7 +2,7 @@
 
 - **Status: PASS** (automated gates)
 - **Date:** 2026-11-28
-- **Component:** kariricode/dotenv 4.5.0; kariricode/contract ^2.11 (2.12.1 locked); kariricode/exception ^2.0.2 (2.0.2 locked)
+- **Component:** kariricode/dotenv 4.5.0; kariricode/contract ^2.11 (2.12.1 locked); kariricode/exception ^2.0.3 (2.0.3 locked)
 - **Standards:** KaririCode Spec V4.3.3 §29 (gates) and §32 (supply chain); ARFA 1.3 level 1 (Structural); OWASP ASVS 5.0 level 2
 - **Authors:** Walmir Silva <walmir.silva@kariricode.org>
 
@@ -59,7 +59,7 @@ development components marked `excluded`.
 | Toolchain | KaririCode Devkit 1.2.2 with the root configs (ADR-009): PHPUnit 11.5.56, PHPStan 2.3.7 with phpstan-strict-rules 2.1.2 and phpstan-phpunit 2.1.4, Psalm 6.19.1, PHP-CS-Fixer 3.95.27, Infection 0.35.5, tomasvotruba/cognitive-complexity 1.2.0 |
 | Lock | `composer.lock` resolved from Packagist with a clean Composer home; no path repository |
 | `extra.kariricode` (gate G4, errata E-044) | `arfa` 1.3 level 1, `asvs` 5.0 level 2, `spec` 4.3.3, `error-code-range` ENV 2700–2799 |
-| Error codes | `EnvCode`, 20 codes in 2700–2761, prefix ENV; CODE-BLOCKS.md on kariricode/exception's main records the claim (9a40e19); the installed 2.0.2 predates it (§8) |
+| Error codes | `EnvCode`, 20 codes in 2700–2761, prefix ENV; the installed kariricode/exception 2.0.3, the lowest version allowed, lists the block as claimed, with its codes (§8) |
 
 ## 3. Conformance Rules (§29.2)
 
@@ -184,6 +184,6 @@ are equivalent or depend on what a test process cannot observe:
 | # | Item | Closes when |
 |---|---|---|
 | 1 | G3: independent review for P0 findings | a second reviewer signs off |
-| 2 | CODE-BLOCKS.md on kariricode/exception's main records ENV 2700–2799 as claimed (9a40e19); the installed 2.0.2 predates the claim | a kariricode/exception release ships it |
+| 2 | Closed 2026-12-06: kariricode/exception 2.0.3 lists ENV 2700–2799 as claimed, with its codes; `composer.json` requires ^2.0.3, the lock holds 2.0.3, and `CodeBlockRegistryTest` requires the claim (the runs cited above used 2.0.2) | closed |
 | 3 | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | same-file resolution hides denied names |
 | 4 | 51 escaped mutants (§7) | each is killed by a test or stays documented as equivalent |

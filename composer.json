@@ -31,7 +31,7 @@
     "require": {
         "php": "^8.4",
         "kariricode/contract": "^2.11",
-        "kariricode/exception": "^2.0.2"
+        "kariricode/exception": "^2.0.3"
     },
     "suggest": {
         "ext-openssl": "Required for encrypted .env values (AES-256-GCM)"

@@ -32,7 +32,7 @@ Specification V4.3.3, summarised first. Coming from 2.0.0, read both.
   `errors()` still lists them one by one.
 - The CLI prints exceptions with their code: `✗ [ENV_2752] Decryption
   failed — wrong key or corrupted payload.`
-- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.2
+- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.3
   (ADR-001 amended); `composer.lock` is committed; the tools left
   `require-dev`; `extra.kariricode` declares ARFA 1.3, ASVS 5.0 level 2,
   Spec 4.3.3 and the error-code range.
