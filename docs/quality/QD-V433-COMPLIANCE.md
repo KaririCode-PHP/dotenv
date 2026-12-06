@@ -98,10 +98,10 @@ CONTRIBUTING.md, the ADRs, the SPECs, this record and the sources cite
 Spec V4.3.3. CHANGELOG.md and `docs/CODE-REVIEW.md` keep their record of
 the 2026-09-29 review, which cited the Spec of its time.
 
-`CodeBlockRegistryTest` checks that `EnvCode` is a valid code table, that
-the installed CODE-BLOCKS.md leaves 2700–2799 and the prefix ENV to this
-package (and, once it lists the block, that the row matches), and the
-documented sub-ranges.
+`CodeBlockRegistryTest` checks that `EnvCode` is a valid code table,
+that the installed CODE-BLOCKS.md lists 2700–2799 under ENV for this
+package, as claimed or released, with no other row overlapping it, and
+the documented sub-ranges.
 
 ## 4. Error Model (§8)
 
