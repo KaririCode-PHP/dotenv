@@ -1,31 +1,49 @@
-<p align="center">
-  <a href="https://kariricode.org" target="_blank">
-    <img src="https://kariricode.org/assets/images/kariricode-logo.svg" alt="KaririCode Logo" width="200">
-  </a>
-</p>
+# KaririCode Dotenv
 
-<h1 align="center">KaririCode\Dotenv</h1>
+[![CI](https://github.com/KaririCode-PHP/dotenv/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/dotenv/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/dotenv)](https://packagist.org/packages/kariricode/dotenv)
+[![PHP](https://img.shields.io/badge/PHP-%5E8.4-777BB4)](composer.json)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
 
-<p align="center">
-  <strong>Production-grade environment variable management for PHP 8.4+</strong>
-</p>
-
-<p align="center">
-  <a href="https://packagist.org/packages/kariricode/dotenv"><img src="https://img.shields.io/packagist/v/kariricode/dotenv.svg" alt="Latest Version"></a>
-  <a href="https://github.com/KaririCode-PHP/dotenv/actions"><img src="https://img.shields.io/github/actions/workflow/status/KaririCode-PHP/dotenv/ci.yml?branch=main" alt="CI Status"></a>
-  <a href="https://php.net"><img src="https://img.shields.io/badge/php-%3E%3D8.4-8892BF.svg" alt="PHP Version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="MIT License"></a>
-</p>
+Loads .env files with type casting, encrypted values, a validation DSL, an OPcache-friendly cache and a CLI.
 
 `.env` loader with automatic type casting, per-value AES-256-GCM encryption, a validated OPcache-friendly cache, batch validation (fluent DSL and schema files), environment-aware cascade loading, variable processors, allow/deny filtering, introspection and a CLI.
 
-**Version:** 4.5.0 · **PHP:** ≥ 8.4 · **Dependencies:** kariricode/contract, kariricode/exception · **ARFA 1.3:** Level 1 (P1, P4, P5) · **Spec:** V4.3.3 · **License:** MIT
+## Contents
 
-## 1. Features
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Type casting](#type-casting)
+- [Load modes and cascade](#load-modes-and-cascade)
+- [Variable interpolation](#variable-interpolation)
+- [Validation](#validation)
+- [Encryption](#encryption)
+- [Production cache](#production-cache)
+- [Processors and filtering](#processors-and-filtering)
+- [CLI](#cli)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Features
 
 Automatic casting of `true`/`42`/`3.14`/`null`/JSON values; three load modes for pre-existing variables; cascade loading (`.env` → `.env.local` → `.env.{env}` → `.env.{env}.local`); `${VAR}`, `${VAR:-default}`, `${VAR:+alternate}` interpolation, also across files; validation that reports every failure at once; encrypted values decrypted transparently at load; a cache that never serves stale values and never stores plaintext secrets; a CLI whose `encrypt`/`decrypt` never change what the application loads.
 
-## 2. Installation
+## Requirements
+
+- PHP ^8.4
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+
+## Installation
 
 ```bash
 composer require kariricode/dotenv
@@ -33,7 +51,7 @@ composer require kariricode/dotenv
 
 `ext-openssl` is needed only for encrypted values.
 
-## 3. Quick Start
+## Usage
 
 ```php
 use KaririCode\Dotenv\Dotenv;
@@ -58,11 +76,11 @@ $environment = new DotenvEnvironmentResolver($dotenv); // Environment\Environmen
 $dsn = $environment->get('DATABASE_URL') ?? 'sqlite::memory:';
 ```
 
-## 4. Type Casting
+## Type casting
 
 Detection order: Null (200) → Boolean (190) → Integer (180) → Float (170) → JSON object (160) → JSON array (150) → String. `yes`/`no`/`on`/`off` are booleans; the empty string stays a string. Custom detectors and casters plug in with `addTypeDetector()` / `addTypeCaster()`; `typeCasting: false` keeps everything as strings. See [SPEC-003](docs/spec/SPEC-003-type-system.md).
 
-## 5. Load Modes and Cascade
+## Load modes and cascade
 
 ```php
 use KaririCode\Dotenv\Enum\LoadMode;
@@ -81,7 +99,7 @@ $dotenv->environment();        // e.g. "production"
 
 `.env.test.local` is never loaded, so test runs are reproducible. See [ADR-006](docs/adr/ADR-006-load-modes.md) and [ADR-007](docs/adr/ADR-007-environment-cascade.md).
 
-## 6. Variable Interpolation
+## Variable interpolation
 
 ```ini
 APP_NAME=KaririCode
@@ -95,7 +113,7 @@ DSN="pgsql:pass=${PASSWORD}"
 
 Expansion is a single pass: a substituted value is never expanded again, so `DSN` receives `pa$word` intact. References resolve against earlier lines, earlier files of the cascade, then the process environment. See [SPEC-002](docs/spec/SPEC-002-env-syntax.md).
 
-## 7. Validation
+## Validation
 
 ```php
 $dotenv->validate()
@@ -110,7 +128,7 @@ $dotenv->loadWithSchema(__DIR__ . '/.env.schema'); // same rules, declared in a 
 
 Rules only run against variables that are present; `required()` adds the presence check. See [SPEC-005](docs/spec/SPEC-005-validation.md) and [SPEC-006](docs/spec/SPEC-006-schema-format.md).
 
-## 8. Encryption
+## Encryption
 
 ```bash
 vendor/bin/kariricode-dotenv keygen
@@ -124,7 +142,7 @@ $dotenv->load();   // or set DOTENV_PRIVATE_KEY in the process environment
 
 Values become `encrypted:<base64(nonce ‖ ciphertext ‖ tag)>`. Other values can reference encrypted ones and receive the plaintext. See [SPEC-004](docs/spec/SPEC-004-encryption.md) and [ADR-004](docs/adr/ADR-004-encryption-format.md).
 
-## 9. Production Cache
+## Production cache
 
 ```php
 // Deploy step, same environment and boot method as the application:
@@ -139,7 +157,7 @@ $dotenv->bootEnv();   // no parsing when the cache matches
 
 The cache is used only when it was produced by the same loader for the same requested environment and every file of the cascade is unchanged; otherwise the files are parsed. With a key configured, every cached value is stored encrypted. See [ADR-005](docs/adr/ADR-005-opcache-cache.md).
 
-## 10. Processors and Filtering
+## Processors and filtering
 
 ```php
 use KaririCode\Dotenv\Processor\{CsvToArrayProcessor, UrlNormalizerProcessor};
@@ -152,7 +170,7 @@ new DotenvConfiguration(allowList: ['DB_*', 'APP_*'], denyList: ['*_SECRET']);
 
 Built-in processors: `CsvToArrayProcessor`, `Base64DecodeProcessor`, `TrimProcessor`, `UrlNormalizerProcessor`. See [SPEC-007](docs/spec/SPEC-007-processors.md).
 
-## 11. CLI
+## CLI
 
 ```
 vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump | cache:clear | diff | example:generate | keygen
@@ -160,9 +178,20 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 `debug` masks encrypted values unless `--reveal`; `example:generate` never copies secret material; `encrypt` skips values with references. See [SPEC-008](docs/spec/SPEC-008-cli.md).
 
-## 12. Architecture and Quality
+## Conformance
 
-Component specification (conformance, type taxonomy, exception model, file inventory): [SPEC-001](docs/spec/SPEC-001-dotenv-component.md). Decisions: [docs/adr/](docs/adr/). Quality record: [QD-V433](docs/quality/QD-V433-COMPLIANCE.md). Security: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md). Review of 2026-09-29: [docs/CODE-REVIEW.md](docs/CODE-REVIEW.md).
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 2 |
+| Error codes | ENV 2700–2799 |
+
+The ASVS 5.0 requirements, one by one, with the tests behind them:
+[SECURITY.md](SECURITY.md#asvs-50-requirement-map). The quality gates and their
+latest results: [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Development
 
 The quality gates of KaririCode Specification V4.3.3 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
@@ -172,8 +201,36 @@ composer check       # cs-check, phpstan, psalm, complexity, the three suites, m
 composer security    # validate, audit of both locks, secret scan
 ```
 
-## 13. License
+## Documentation
 
-MIT — see [LICENSE](LICENSE).
+- [SPEC-001: KaririCode\Dotenv Component](docs/spec/SPEC-001-dotenv-component.md)
+- [SPEC-002: .env File Syntax](docs/spec/SPEC-002-env-syntax.md)
+- [SPEC-003: Type System](docs/spec/SPEC-003-type-system.md)
+- [SPEC-004: Encryption](docs/spec/SPEC-004-encryption.md)
+- [SPEC-005: Validation](docs/spec/SPEC-005-validation.md)
+- [SPEC-006: Schema Format (.env.schema)](docs/spec/SPEC-006-schema-format.md)
+- [SPEC-007: Variable Processors](docs/spec/SPEC-007-processors.md)
+- [SPEC-008: CLI Tooling](docs/spec/SPEC-008-cli.md)
+- [Architecture decision records](docs/adr) (11)
+- [QD-V433-COMPLIANCE: kariricode/dotenv 4.5.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [Code Review Record — KaririCode\Dotenv 4.5.0](docs/CODE-REVIEW.md)
 
-**Author:** Walmir Silva — [community.woop@kariricode.org](mailto:community.woop@kariricode.org) · [KaririCode Framework](https://kariricode.org)
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) describes;
+please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/dotenv/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE) © KaririCode Framework
