@@ -46,22 +46,27 @@ cache file (PHP array, values encrypted when a key is set) ◄── Environment
 | A file silently replacing the deployment's environment | `LoadMode::Immutable`, the default, refuses a file value for a variable the process already defines (ENV_2711); `SkipExisting` keeps the process value and makes references see it (ADR-006) | `Overwrite` replaces process values by design; choose it for local development only | V13 Configuration |
 | Malformed `.env` content | Syntax errors are `ParseException` with the file and line, never a partial load; allow and deny lists limit which names are loaded | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | V2 Validation and Business Logic |
 
-## ASVS 5.0
+## ASVS 5.0 requirement map
 
-Level 2 is the target. The controls above map to these requirements, each
-with a test:
+The target is level 2 (`extra.kariricode.asvs`). ASVS verifies applications, so each
+row names what the package does toward a requirement and what stays with the
+application; the threat model above gives the reasoning. Requirement texts:
+[OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0).
 
-| Control | Test |
-|---|---|
-| Encryption round-trips, uses a fresh nonce, rejects wrong keys and corrupt payloads | `EncryptorTest::testEncryptDecryptRoundTrip`, `testDifferentNoncesProduceDifferentCiphertexts`, `testWrongKeyFailsDecryption`, `testCorruptedPayloadThrows`; `DocumentedValuesTest::aPayloadThatIsNotBase64OrTooShortIsMalformed` |
-| `encrypt` never changes a loaded value and skips references | `EnvFileCipherTest::testEncryptingNeverChangesWhatTheApplicationLoads`, `EnvFileCipherLayoutTest::valuesThatInterpolateAreLeftAsWritten` |
-| The cache never stores plaintext with a key, and is ignored without one | `CacheIntegrationTest::testCacheNeverStoresPlaintextWhenAKeyIsConfigured`, `testEncryptedCacheIsIgnoredWithoutAKey` |
-| A stale or malformed cache is never served | `CacheIntegrationTest::testBootEnvCacheIsInvalidatedWhenACascadeFileChanges`, `testCacheIsInvalidatedWhenANewLocalFileAppears`, `PhpFileCacheMetadataTest::aFileWithOneBrokenFieldIsIgnored` |
-| Messages carry no values and cannot forge log lines | `ExceptionCatalogTest::everyFactoryCarriesItsCodeFamilyAndMessage`, `controlCharactersInANameCannotForgeALogLine` |
-| The CLI masks secrets and reports failures without traces | `CliTest::testDebugMasksEncryptedValuesUnlessRevealed`, `testExampleGenerateNeverCopiesMultilineBodies`, `testDecryptWithWrongKeyExitsOneWithACleanMessage` |
-| Environment names cannot traverse paths | `ProcessEnvironmentTest::anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
-| The process environment is not overwritten in Immutable mode | `ProcessEnvironmentTest::aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting` |
-| No secrets committed | `kcode secret:scan` and its self-test |
+| Requirement | Level | What the package does | Left to the application | Evidence |
+|---|---|---|---|---|
+| V2.2.1 input validation | 1 | the schema and `EnvironmentValidator` check presence, type, allowed values, ranges and patterns; allow and deny lists limit which names load; syntax errors stop the load with file and line | declare a schema for every variable the application reads | `testSchemaValidationFails`, `testAllowedValuesFails`, `testAllowListFilters`, `testDenyListFilters` |
+| V5.3.2 file paths from trusted data | 1 | an environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, wherever it comes from | — | `anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
+| V11.2.1 validated implementations | 2 | encryption runs through OpenSSL (`openssl_encrypt`, `openssl_decrypt`) | ship ext-openssl where values are encrypted | `EncryptorTest` |
+| V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | AES-256-GCM with a 256-bit key; keys of another length are refused | — | `testEncryptDecryptRoundTrip`, `testInvalidKeyLengthThrows`, `testFromPrivateKeyRejectsInvalidLength` |
+| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key, a tampered value and a short payload all fail, never with a wrong plaintext | — | `testWrongKeyFailsDecryption`, `testCorruptedPayloadThrows`, `aPayloadThatIsNotBase64OrTooShortIsMalformed` |
+| V11.5.1 CSPRNG | 2 | keys (256 bits) and nonces (96 bits, one per value) come from `random_bytes()` | — | `testDifferentNoncesProduceDifferentCiphertexts` |
+| V13.3.1, V13.3.2 secrets management | 2 | values can be committed as `encrypted:`; `encrypt` changes no value the application loads and leaves references alone; the key comes from the configuration or from `DOTENV_PRIVATE_KEY` in the process environment | keep `DOTENV_PRIVATE_KEY` in the deployment's secret store and give it only to the process that boots | `testEncryptingNeverChangesWhatTheApplicationLoads`, `valuesThatInterpolateAreLeftAsWritten`, `aKeyFromTheProcessEnvironmentAloneIsUsed` |
+| V14.2.4 sensitive data controls | 2 | with a key set, the cache stores every value encrypted, interpolated ones included, and a cache written with a key is ignored without one; a stale or malformed cache is never served; `example:generate` copies names only and the CLI masks encrypted values unless `--reveal` | restrict read and write access to `.env*` files and to the cache file, which is PHP the loader includes | `testCacheNeverStoresPlaintextWhenAKeyIsConfigured`, `testEncryptedCacheIsIgnoredWithoutAKey`, `testBootEnvCacheIsInvalidatedWhenACascadeFileChanges`, `aFileWithOneBrokenFieldIsIgnored`, `testDebugMasksEncryptedValuesUnlessRevealed`, `testExampleGenerateNeverCopiesMultilineBodies` |
+| V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5; `composer audit` covers both locks (see Supply Chain) | keep the application's own inventory | CI, `composer sbom` |
+| V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters, so a crafted name cannot forge a log line | — | `controlCharactersInANameCannotForgeALogLine` |
+| V16.5.1 generic error messages | 2 | messages name variables and files, never values, keys or payloads; the CLI reports a failed decryption without a trace | do not print `debug()` output, which holds raw values | `everyFactoryCarriesItsCodeFamilyAndMessage`, `testDecryptWithWrongKeyExitsOneWithACleanMessage` |
+| V16.5.3 fail securely | 2 | a syntax error, a failed decryption or, in `LoadMode::Immutable` (the default), a file value for a variable the process already defines stops the load: no partial configuration | leave `Immutable` on in production | `aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting`, `ProcessEnvironmentTest` |
 
 ## Supply Chain
 
