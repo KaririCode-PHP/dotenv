@@ -35,6 +35,8 @@ use KaririCode\Dotenv\Exception\ParseException;
  * References: ADR-004, SPEC-004, SPEC-008. ASVS 5.0 V11 (cryptography).
  *
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class EnvFileCipher
 {

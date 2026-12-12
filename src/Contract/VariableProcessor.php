@@ -23,6 +23,8 @@ namespace KaririCode\Dotenv\Contract;
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *
  * @since   4.4.0
+ *
+ * @api
  */
 interface VariableProcessor
 {

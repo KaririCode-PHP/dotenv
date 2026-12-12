@@ -23,6 +23,8 @@ use KaririCode\Dotenv\Exception\ConversionException;
  *     $dotenv->addProcessor('*_B64', new Base64DecodeProcessor());
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
+ *
+ * @api
  */
 final readonly class Base64DecodeProcessor implements VariableProcessor
 {

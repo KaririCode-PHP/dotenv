@@ -21,6 +21,8 @@ namespace KaririCode\Dotenv\Security;
  * References: ADR-004, SPEC-008. ARFA 1.3 P1: an immutable value.
  *
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class CipherResult
 {

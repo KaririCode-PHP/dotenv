@@ -22,6 +22,8 @@ namespace KaririCode\Dotenv\Contract;
  * values.
  *
  * @since   4.1.0
+ *
+ * @api
  */
 interface ValidationRule
 {

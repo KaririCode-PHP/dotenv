@@ -27,6 +27,8 @@ namespace KaririCode\Dotenv\Core;
  * References: SPEC-008, ADR-004. ARFA 1.3 P4: any string content, no I/O.
  *
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class EnvFileScanner
 {

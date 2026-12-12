@@ -37,6 +37,8 @@ use KaririCode\Dotenv\Dotenv;
  * environment through a contract, not the process globals.
  *
  * @since 4.5.0
+ *
+ * @api
  */
 final readonly class DotenvEnvironmentResolver implements EnvironmentResolver
 {

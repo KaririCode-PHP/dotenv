@@ -35,6 +35,8 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  * ARFA 1.3 P5: coded failures.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ParseException extends ValidationBase implements DotenvException
 {

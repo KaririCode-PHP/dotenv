@@ -26,6 +26,8 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  * References: ADR-004, SPEC-004. ASVS 5.0 V11 (key management).
  *
  * @since   4.3.0
+ *
+ * @api
  */
 final readonly class KeyPair
 {

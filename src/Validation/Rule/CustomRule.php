@@ -21,6 +21,8 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
+ *
+ * @api
  */
 final readonly class CustomRule implements ValidationRule
 {
