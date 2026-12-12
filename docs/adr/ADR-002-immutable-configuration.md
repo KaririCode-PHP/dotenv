@@ -21,6 +21,8 @@ All value objects in KaririCode\Dotenv are declared `final readonly`:
 ### DotenvConfiguration
 
 ```php
+use KaririCode\Dotenv\Enum\LoadMode;
+
 final readonly class DotenvConfiguration
 {
     public function __construct(
@@ -49,6 +51,8 @@ Each `with*()` method returns a new instance using named arguments, ensuring:
 ### EnvironmentVariable
 
 ```php
+use KaririCode\Dotenv\Enum\ValueType;
+
 final readonly class EnvironmentVariable
 {
     public function __construct(

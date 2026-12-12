@@ -24,6 +24,7 @@ use KaririCode\Dotenv\Validation\Rule\UrlRule;
  * Supports conditional validation via ifPresent() and custom callbacks.
  *
  * ```php
+ * // illustrative — $dotenv comes from your application or an earlier example
  * $dotenv->validate()
  *     ->required('DB_HOST', 'DB_PORT')
  *     ->notEmpty('DB_HOST')

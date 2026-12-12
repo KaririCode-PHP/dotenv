@@ -123,6 +123,7 @@ Identity function — value returned as-is.
 ### 5.1 Custom Detector
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 use KaririCode\Dotenv\Contract\TypeDetector;
 use KaririCode\Dotenv\Enum\ValueType;
 
@@ -144,7 +145,9 @@ $dotenv->addTypeDetector(new UuidDetector());
 ### 5.2 Custom Caster
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 use KaririCode\Dotenv\Contract\TypeCaster;
+use KaririCode\Dotenv\Enum\ValueType;
 
 $dotenv->addTypeCaster(ValueType::Integer, new class implements TypeCaster {
     public function cast(string $value): int
@@ -169,6 +172,8 @@ Custom casters replace the default for the given `ValueType`.
 ## 6. Disable Type Casting
 
 ```php
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+
 $config = new DotenvConfiguration(typeCasting: false);
 ```
 
@@ -183,6 +188,7 @@ When disabled:
 The global `env()` function resolves variables from `$_ENV` → `$_SERVER` → `getenv()` and applies the default `TypeSystem` pipeline. It maintains a static `TypeSystem` instance for the lifetime of the request.
 
 ```php
+// illustrative — a fragment of a larger file
 function env(string $key, mixed $default = null): mixed
 ```
 

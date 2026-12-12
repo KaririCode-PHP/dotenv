@@ -166,6 +166,7 @@ This order ensures that presence is checked before content, and type is validate
 Schema validation and fluent DSL validation are not mutually exclusive. Both can be used in the same application:
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 $dotenv->loadWithSchema(__DIR__ . '/.env.schema'); // Declarative rules
 $dotenv->validate()
     ->custom('DB_DSN', fn($v) => str_starts_with($v, 'pgsql:'))

@@ -36,6 +36,9 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * ## Quick Start
  *
  * ```php
+ * // illustrative — reads files or directories of your application
+ * use KaririCode\Dotenv\Dotenv;
+ *
  * $dotenv = new Dotenv('/path/to/project');
  * $dotenv->load();
  *
@@ -46,6 +49,10 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * ## Encrypted .env
  *
  * ```php
+ * // illustrative — reads files or directories of your application
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+ *
  * $config = new DotenvConfiguration(
  *     encryptionKey: $_SERVER['DOTENV_PRIVATE_KEY'] ?? null,
  * );
@@ -56,6 +63,8 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * ## Environment-Aware Loading
  *
  * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ *
  * $dotenv = new Dotenv('/path/to/project');
  * $dotenv->bootEnv(); // .env → .env.local → .env.{APP_ENV} → .env.{APP_ENV}.local
  * ```
@@ -229,6 +238,7 @@ final class Dotenv
      * Returns a fluent validation builder. Call ->assert() to execute.
      *
      * ```php
+     * // illustrative — $dotenv comes from your application or an earlier example
      * $dotenv->validate()
      *     ->required('DB_HOST', 'DB_PORT')
      *     ->isInteger('DB_PORT')->between(1, 65535)

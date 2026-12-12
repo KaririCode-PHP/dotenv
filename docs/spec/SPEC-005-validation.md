@@ -22,6 +22,7 @@ Both mechanisms collect all failures before throwing a single `ValidationExcepti
 ### 2.1 Simple Required Check
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 $dotenv->required('DB_HOST', 'DB_PORT', 'APP_ENV');
 ```
 
@@ -30,6 +31,7 @@ Throws `ValidationException` listing all missing variables.
 ### 2.2 Fluent Validator
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 $dotenv->validate()         // Returns EnvironmentValidator
     ->required(...)
     ->isInteger(...)
@@ -39,6 +41,7 @@ $dotenv->validate()         // Returns EnvironmentValidator
 ### 2.3 Schema Validation
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 $dotenv->loadWithSchema(__DIR__ . '/.env.schema');
 ```
 
@@ -78,6 +81,7 @@ Rule methods apply their rule to the **current targets** (set by the most recent
 Methods that inherit current targets enable natural chains:
 
 ```php
+// illustrative — a fragment of a larger file
 ->isInteger('DB_PORT')->between(1, 65535)
 // isInteger sets target to ['DB_PORT']
 // between inherits target ['DB_PORT']
@@ -86,6 +90,7 @@ Methods that inherit current targets enable natural chains:
 ### 3.4 Execution
 
 ```php
+// illustrative — a fragment of a larger file
 public function assert(): void
 ```
 
@@ -102,6 +107,7 @@ Rules never run against absent variables, with or without `ifPresent()`; `ifPres
 ### 4.1 NotEmptyRule
 
 ```php
+// illustrative — a fragment of a larger file
 trim($value) !== ''
 ```
 
@@ -110,6 +116,7 @@ Message: `"{name} must not be empty."`
 ### 4.2 IsIntegerRule
 
 ```php
+// illustrative — a fragment of a larger file
 preg_match('/\A[+-]?\d+\z/', $value) === 1
 ```
 
@@ -124,6 +131,7 @@ Message: `"{name} must be a boolean (true/false, yes/no, on/off, 1/0)."`
 ### 4.4 IsNumericRule
 
 ```php
+// illustrative — a fragment of a larger file
 is_numeric($value)
 ```
 
@@ -132,6 +140,7 @@ Message: `"{name} must be numeric."`
 ### 4.5 BetweenRule
 
 ```php
+// illustrative — a fragment of a larger file
 is_numeric($value) && ($value + 0) >= $min && ($value + 0) <= $max
 ```
 
@@ -140,6 +149,7 @@ Message: `"{name} must be between {min} and {max}."`
 ### 4.6 AllowedValuesRule
 
 ```php
+// illustrative — a fragment of a larger file
 in_array($value, $allowed, strict: true)
 ```
 
@@ -148,6 +158,7 @@ Message: `"{name} must be one of: {comma-separated list}."`
 ### 4.7 MatchesRegexRule
 
 ```php
+// illustrative — a fragment of a larger file
 preg_match($pattern, $value) === 1
 ```
 
@@ -158,6 +169,7 @@ The pattern is compiled when the rule is created. An invalid pattern throws `Con
 ### 4.8 UrlRule
 
 ```php
+// illustrative — a fragment of a larger file
 filter_var($value, FILTER_VALIDATE_URL) !== false
 ```
 
@@ -166,6 +178,7 @@ Message: `"{name} must be a valid URL."`
 ### 4.9 EmailRule
 
 ```php
+// illustrative — a fragment of a larger file
 filter_var($value, FILTER_VALIDATE_EMAIL) !== false
 ```
 
@@ -190,6 +203,9 @@ interface ValidationRule
 The `{name}` placeholder in `message()` is replaced with the variable name at assertion time.
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
+use KaririCode\Dotenv\Contract\ValidationRule;
+
 final readonly class MinLengthRule implements ValidationRule
 {
     public function __construct(private int $minLength) {}
@@ -213,6 +229,9 @@ $dotenv->validate()
 ## 6. ValidationException
 
 ```php
+// illustrative — a fragment that needs the surrounding application
+use KaririCode\Dotenv\Exception\DotenvException;
+
 final class ValidationException extends DotenvException
 {
     public static function missingRequired(array $missing): self;
@@ -231,6 +250,8 @@ The `errors()` method returns a flat list of failure messages, suitable for disp
 The `EnvironmentValidator` receives a `Closure(string): ?string` that resolves variable names to raw string values. This decouples validation from the storage mechanism:
 
 ```php
+use KaririCode\Dotenv\Validation\EnvironmentValidator;
+
 new EnvironmentValidator(
     fn (string $name): ?string => $this->resolveRawValue($name),
 );
