@@ -54,6 +54,7 @@ composer require kariricode/dotenv
 ## Usage
 
 ```php
+// illustrative — reads files or directories of your application
 use KaririCode\Dotenv\Dotenv;
 use function KaririCode\Dotenv\env;
 
@@ -70,6 +71,7 @@ Every library error implements `KaririCode\Dotenv\Exception\DotenvException`, so
 Components that read the environment through kariricode/contract can take the loaded values from `Integration\DotenvEnvironmentResolver`:
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
 
 $environment = new DotenvEnvironmentResolver($dotenv); // Environment\EnvironmentResolver
@@ -85,6 +87,7 @@ Detection order: Null (200) → Boolean (190) → Integer (180) → Float (170) 
 ```php
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use KaririCode\Dotenv\Dotenv;
 
 $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(loadMode: LoadMode::SkipExisting));
 $dotenv->bootEnv();            // environment: argument, config, APP_ENV, else "dev"
@@ -116,6 +119,7 @@ Expansion is a single pass: a substituted value is never expanded again, so `DSN
 ## Validation
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 $dotenv->validate()
     ->required('DB_HOST', 'DB_PORT', 'APP_ENV')
     ->isInteger('DB_PORT')->between(1, 65535)
@@ -136,6 +140,10 @@ vendor/bin/kariricode-dotenv encrypt .env --key=<64-hex-key>
 ```
 
 ```php
+// illustrative — $key comes from your application or an earlier example
+use KaririCode\Dotenv\Dotenv;
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+
 $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(encryptionKey: $key));
 $dotenv->load();   // or set DOTENV_PRIVATE_KEY in the process environment
 ```
@@ -145,6 +153,9 @@ Values become `encrypted:<base64(nonce ‖ ciphertext ‖ tag)>`. Other values c
 ## Production cache
 
 ```php
+use KaririCode\Dotenv\Dotenv;
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+
 // Deploy step, same environment and boot method as the application:
 $dotenv = new Dotenv(__DIR__);
 $dotenv->bootEnv();
@@ -160,7 +171,9 @@ The cache is used only when it was produced by the same loader for the same requ
 ## Processors and filtering
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
 use KaririCode\Dotenv\Processor\{CsvToArrayProcessor, UrlNormalizerProcessor};
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 
 $dotenv->addProcessor('ALLOWED_IPS', new CsvToArrayProcessor());   // "a, b" → ["a", "b"]
 $dotenv->addProcessor('*_URL', new UrlNormalizerProcessor());      // glob patterns

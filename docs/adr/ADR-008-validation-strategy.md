@@ -38,6 +38,8 @@ $dotenv->validate()
 ### Error Collection
 
 ```php
+use KaririCode\Dotenv\Exception\ValidationException;
+
 public function assert(): void
 {
     $errors = [];
@@ -105,6 +107,8 @@ interface ValidationRule {
 All 10 built-in rules implement this contract. Custom rules are added via:
 
 ```php
+use KaririCode\Dotenv\Validation\Rule\CustomRule;
+
 $validator->rule(new CustomRule(), 'VAR_NAME');
 // or
 $validator->custom('VAR_NAME', fn(string $v) => strlen($v) >= 8, '{name} must be at least 8 characters.');

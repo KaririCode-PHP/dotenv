@@ -58,6 +58,9 @@ Silently skips a variable that was already in the process before this instance s
 Both guarded modes share one definition of *pre-existing*, computed in `Dotenv::setVariable()`:
 
 ```php
+use KaririCode\Dotenv\Exception\ImmutableException;
+use KaririCode\Dotenv\Enum\LoadMode;
+
 // Pre-existing = present in the process before this instance loaded it.
 // Variables loaded by an earlier file of this instance are cascade overrides.
 $preExisting = !isset($this->variables[$name]) && $this->existsInProcess($name);

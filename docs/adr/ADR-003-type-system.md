@@ -48,6 +48,8 @@ The gap between priorities (10) allows custom detectors to be inserted at any po
 ### Contracts
 
 ```php
+use KaririCode\Dotenv\Enum\ValueType;
+
 interface TypeDetector {
     public function priority(): int;
     public function detect(string $value): ?ValueType;
@@ -65,6 +67,8 @@ Detectors are sorted only when `detect()` is first called, and re-sorted only wh
 ### Extension Point
 
 ```php
+use KaririCode\Dotenv\Enum\ValueType;
+
 $dotenv->addTypeDetector(new SemVerDetector());     // Custom detector at any priority
 $dotenv->addTypeCaster(ValueType::Integer, new StrictIntCaster()); // Replace default
 ```

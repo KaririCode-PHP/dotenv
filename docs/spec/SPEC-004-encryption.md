@@ -55,6 +55,9 @@ The private key must **never** be committed to version control. Recommended stor
 ### 3.4 Key Reconstitution
 
 ```php
+// illustrative — $hexKey comes from your application or an earlier example
+use KaririCode\Dotenv\Security\KeyPair;
+
 $keyPair = KeyPair::fromPrivateKey($hexKey);
 // Derives the same publicId from the key — useful for verification
 ```
@@ -92,6 +95,9 @@ Total binary size: `28 + plaintext_length` bytes (before base64 encoding).
 A value is considered encrypted if and only if it starts with the ASCII prefix `encrypted:`:
 
 ```php
+// illustrative — $value comes from your application or an earlier example
+use KaririCode\Dotenv\Security\Encryptor;
+
 Encryptor::isEncrypted($value); // str_starts_with($value, 'encrypted:')
 ```
 
@@ -157,6 +163,8 @@ Value from the parser (or cache)
 ### 8.1 Via DotenvConfiguration
 
 ```php
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+
 $config = new DotenvConfiguration(
     encryptionKey: 'a1b2c3d4...',  // 64-char hex
 );

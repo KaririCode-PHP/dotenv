@@ -32,6 +32,9 @@ Processors receive both the raw and typed values, allowing them to choose which 
 ## 3. Registration
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 $dotenv->addProcessor(string $pattern, VariableProcessor $processor): void
 ```
 
@@ -54,6 +57,7 @@ Multiple processors can be registered for the same pattern. They execute in regi
 Glob matching uses `*` (any characters) and `?` (single character). The implementation converts globs to PCRE:
 
 ```php
+// illustrative — $pattern comes from your application or an earlier example
 $regex = '/\A' . str_replace(['\*', '\?'], ['.*', '.'], preg_quote($pattern, '/')) . '\z/';
 ```
 
@@ -68,6 +72,10 @@ Raw value → Decryption → Type detection → Type casting → Processor(s) �
 For a given variable, processors are applied in pattern registration order:
 
 ```php
+// illustrative — $dotenv comes from your application or an earlier example
+use KaririCode\Dotenv\Processor\TrimProcessor;
+use KaririCode\Dotenv\Processor\UrlNormalizerProcessor;
+
 $dotenv->addProcessor('*_URL', new TrimProcessor());           // Runs first
 $dotenv->addProcessor('*_URL', new UrlNormalizerProcessor());  // Runs second
 ```
@@ -81,6 +89,9 @@ If multiple patterns match the same variable, all matching processors run in reg
 Splits a comma-delimited string into an array of trimmed values.
 
 ```php
+use KaririCode\Dotenv\Exception\ConfigurationException;
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 final readonly class CsvToArrayProcessor implements VariableProcessor
 {
     /** @var non-empty-string */
@@ -115,6 +126,9 @@ final readonly class CsvToArrayProcessor implements VariableProcessor
 Custom separator:
 
 ```php
+// illustrative — a fragment of a larger file
+use KaririCode\Dotenv\Processor\CsvToArrayProcessor;
+
 new CsvToArrayProcessor(separator: '|')  // "a|b|c" → ["a", "b", "c"]
 ```
 
@@ -123,6 +137,9 @@ new CsvToArrayProcessor(separator: '|')  // "a|b|c" → ["a", "b", "c"]
 Decodes a base64-encoded raw value (strict mode). Invalid input throws `ConversionException::invalidBase64()` — "Invalid base64 value: cannot decode."
 
 ```php
+use KaririCode\Dotenv\Exception\ConversionException;
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 final readonly class Base64DecodeProcessor implements VariableProcessor
 {
     public function process(string $rawValue, mixed $typedValue): string
@@ -144,6 +161,8 @@ Use case: certificates, binary keys, or opaque tokens stored as base64 in `.env`
 Trims whitespace (or custom characters) from the raw value.
 
 ```php
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 final readonly class TrimProcessor implements VariableProcessor
 {
     public function __construct(private string $characters = " \t\n\r\0\x0B") {}
@@ -160,6 +179,8 @@ final readonly class TrimProcessor implements VariableProcessor
 Ensures URLs end with a trailing slash. Removes duplicate trailing slashes.
 
 ```php
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 final readonly class UrlNormalizerProcessor implements VariableProcessor
 {
     public function process(string $rawValue, mixed $typedValue): string
@@ -180,6 +201,8 @@ final readonly class UrlNormalizerProcessor implements VariableProcessor
 Implement `VariableProcessor` for application-specific transformations:
 
 ```php
+use KaririCode\Dotenv\Contract\VariableProcessor;
+
 final readonly class JsonDecodeProcessor implements VariableProcessor
 {
     public function process(string $rawValue, mixed $typedValue): array
