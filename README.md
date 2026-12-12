@@ -25,6 +25,7 @@ Loads .env files with type casting, encrypted values, a validation DSL, an OPcac
 - [Production cache](#production-cache)
 - [Processors and filtering](#processors-and-filtering)
 - [CLI](#cli)
+- [Limits](#limits)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -191,6 +192,14 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 ```
 
 `debug` masks encrypted values unless `--reveal`; `example:generate` never copies secret material; `encrypt` skips values with references. See [SPEC-008](docs/spec/SPEC-008-cli.md).
+
+## Limits
+
+- A variable blocked by `denyList` is not loaded, but a reference to it from an allowed variable still receives the file's value ([code review](docs/CODE-REVIEW.md)).
+- The production cache checks freshness by file metadata: an in-place edit that keeps the size, the second and the inode is not detected ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
+- With OPcache's `validate_timestamps=0`, PHP-FPM must be reloaded after `cache:dump` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
+- Type detection gives a value one type by priority: there are no composite types, and `"true"` is always a boolean ([ADR-003](docs/adr/ADR-003-type-system.md)).
+- Tested on Linux with the PHP CLI only; Windows, macOS and PHP-FPM are not exercised ([code review](docs/CODE-REVIEW.md)).
 
 ## Conformance
 
