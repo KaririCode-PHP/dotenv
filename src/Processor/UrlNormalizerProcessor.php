@@ -21,6 +21,8 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
  *     $dotenv->addProcessor('*_URL', new UrlNormalizerProcessor());
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
+ *
+ * @api
  */
 final readonly class UrlNormalizerProcessor implements VariableProcessor
 {

@@ -38,6 +38,8 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  * (Validation family). ARFA 1.3 P5: every failure reported in one pass.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ValidationException extends ValidationBase implements DotenvException
 {

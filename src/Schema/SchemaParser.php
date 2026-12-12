@@ -58,6 +58,8 @@ use KaririCode\Dotenv\Validation\EnvironmentValidator;
  * pass.
  *
  * @since   4.4.0
+ *
+ * @api
  */
 final readonly class SchemaParser
 {

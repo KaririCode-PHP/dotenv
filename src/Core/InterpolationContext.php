@@ -32,6 +32,8 @@ namespace KaririCode\Dotenv\Core;
  * References: SPEC-002 §6, ADR-006. ARFA 1.3 P1: an immutable value.
  *
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class InterpolationContext
 {

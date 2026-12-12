@@ -34,6 +34,8 @@ use KaririCode\Dotenv\Exception\EncryptionException;
  * References: ADR-004, SPEC-004. ASVS 5.0 V11 (cryptography).
  *
  * @since   4.3.0
+ *
+ * @api
  */
 final readonly class Encryptor
 {

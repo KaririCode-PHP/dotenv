@@ -43,6 +43,8 @@ use KaririCode\Dotenv\Exception\ParseException;
  * References: SPEC-002. ARFA 1.3 P4: any string content, no I/O.
  *
  * @since   4.0.0 ARFA 1.3
+ *
+ * @api
  */
 final readonly class DotenvParser
 {

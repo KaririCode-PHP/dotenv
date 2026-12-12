@@ -23,6 +23,8 @@ use KaririCode\Dotenv\Exception\ConversionException;
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure conversion.
  *
  * @since   4.0.0 ARFA 1.3
+ *
+ * @internal
  */
 final readonly class ArrayCaster implements TypeCaster
 {

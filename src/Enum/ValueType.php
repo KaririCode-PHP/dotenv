@@ -28,6 +28,8 @@ namespace KaririCode\Dotenv\Enum;
  * References: ADR-003, SPEC-003. ARFA 1.3 P1 and E-003: a pure enum.
  *
  * @since   4.0.0 ARFA 1.3
+ *
+ * @api
  */
 enum ValueType
 {

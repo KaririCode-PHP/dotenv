@@ -33,6 +33,8 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  * family). ARFA 1.3 P5: coded failures.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ConversionException extends ValidationBase implements DotenvException
 {

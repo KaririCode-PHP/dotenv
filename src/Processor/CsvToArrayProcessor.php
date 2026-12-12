@@ -22,6 +22,8 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  *     $dotenv->addProcessor('ALLOWED_HOSTS', new CsvToArrayProcessor(','));
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
+ *
+ * @api
  */
 final readonly class CsvToArrayProcessor implements VariableProcessor
 {

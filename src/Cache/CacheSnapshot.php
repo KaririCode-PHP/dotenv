@@ -24,6 +24,8 @@ namespace KaririCode\Dotenv\Cache;
  * References: ADR-005. ARFA 1.3 P1: an immutable value.
  *
  * @since   4.5.0
+ *
+ * @api
  */
 final readonly class CacheSnapshot
 {

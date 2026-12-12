@@ -55,6 +55,8 @@ use KaririCode\Dotenv\Validation\Rule\UrlRule;
  * pass.
  *
  * @since   4.1.0
+ *
+ * @api
  */
 final class EnvironmentValidator
 {

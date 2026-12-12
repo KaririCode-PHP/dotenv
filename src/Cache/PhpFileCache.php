@@ -36,6 +36,8 @@ use KaririCode\Dotenv\Exception\CacheException;
  * observable.
  *
  * @since   4.2.0
+ *
+ * @api
  */
 final readonly class PhpFileCache
 {

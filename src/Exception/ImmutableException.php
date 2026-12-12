@@ -34,6 +34,8 @@ use KaririCode\Exception\RuntimeException as RuntimeBase;
  * ARFA 1.3 P1: the process environment is not overwritten silently.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
+ *
+ * @api
  */
 final class ImmutableException extends RuntimeBase implements DotenvException
 {

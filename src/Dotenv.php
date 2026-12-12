@@ -94,6 +94,8 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * References: ADR-002, ADR-005 to ADR-008, SPEC-001. ARFA 1.3 P1, P4, P5.
  *
  * @since   4.0.0 ARFA 1.3
+ *
+ * @api
  */
 final class Dotenv
 {
