@@ -28,8 +28,8 @@ use KaririCode\Dotenv\Core\Validation\Rule\UrlRule;
  * $dotenv->validate()
  *     ->required('DB_HOST', 'DB_PORT')
  *     ->notEmpty('DB_HOST')
- *     ->isInteger('DB_PORT')->between(1, 65535)
- *     ->isBoolean('APP_DEBUG')
+ *     ->integer('DB_PORT')->between(1, 65535)
+ *     ->boolean('APP_DEBUG')
  *     ->allowedValues('APP_ENV', ['local', 'staging', 'production'])
  *     ->ifPresent('REDIS_HOST')->notEmpty()
  *     ->assert();
@@ -48,7 +48,7 @@ use KaririCode\Dotenv\Core\Validation\Rule\UrlRule;
  *
  *     $dotenv->validate()
  *         ->required('DB_HOST', 'DB_PORT')
- *         ->isInteger('DB_PORT')->between(1, 65535)
+ *         ->integer('DB_PORT')->between(1, 65535)
  *         ->assert();
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: every failure reported in one
@@ -110,24 +110,48 @@ final class EnvironmentValidator
         return $this->applyRule(new NotEmptyRule(), array_values($names));
     }
 
-    public function isInteger(string ...$names): self
+    public function integer(string ...$names): self
     {
         return $this->applyRule(new IsIntegerRule(), array_values($names));
     }
 
-    public function isBoolean(string ...$names): self
+    public function boolean(string ...$names): self
     {
         return $this->applyRule(new IsBooleanRule(), array_values($names));
     }
 
-    public function isNumeric(string ...$names): self
+    public function numeric(string ...$names): self
     {
         return $this->applyRule(new IsNumericRule(), array_values($names));
     }
 
     /**
-     * Applies a numeric range constraint. Requires prior isInteger() or isNumeric().
-     * Always targets the current chain (set by required/ifPresent/isInteger/etc).
+     * @deprecated 5.1.0 Renamed in 6.0.0: use integer(); a name that asks a question returns bool (Specification 4.8.1 §18, E-089; ADR-012).
+     */
+    public function isInteger(string ...$names): self
+    {
+        return $this->integer(...$names);
+    }
+
+    /**
+     * @deprecated 5.1.0 Renamed in 6.0.0: use boolean(); a name that asks a question returns bool (Specification 4.8.1 §18, E-089; ADR-012).
+     */
+    public function isBoolean(string ...$names): self
+    {
+        return $this->boolean(...$names);
+    }
+
+    /**
+     * @deprecated 5.1.0 Renamed in 6.0.0: use numeric(); a name that asks a question returns bool (Specification 4.8.1 §18, E-089; ADR-012).
+     */
+    public function isNumeric(string ...$names): self
+    {
+        return $this->numeric(...$names);
+    }
+
+    /**
+     * Applies a numeric range constraint. Requires prior integer() or numeric().
+     * Always targets the current chain (set by required/ifPresent/integer/etc).
      */
     public function between(int|float $min, int|float $max): self
     {

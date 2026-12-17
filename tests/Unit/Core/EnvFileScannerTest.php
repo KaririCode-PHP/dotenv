@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Dotenv\Tests\Unit\Core;
 
 use KaririCode\Dotenv\Core\EnvFileScanner;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EnvFileScannerTest extends TestCase
 {
-    public function testKeepsCommentsAndBlankLinesVerbatim(): void
+    #[Test]
+    public function keepsCommentsAndBlankLinesVerbatim(): void
     {
         $entries = new EnvFileScanner()->scan("# header\n\nFOO=bar");
 
@@ -21,7 +23,8 @@ final class EnvFileScannerTest extends TestCase
         self::assertSame('bar', $entries[2]->rawValue);
     }
 
-    public function testMultilineDoubleQuotedValueIsOneEntry(): void
+    #[Test]
+    public function multilineDoubleQuotedValueIsOneEntry(): void
     {
         $content = "KEY=\"-----BEGIN-----\nbody==\n-----END-----\"\nNEXT=1";
         $entries = new EnvFileScanner()->scan($content);
@@ -32,7 +35,8 @@ final class EnvFileScannerTest extends TestCase
         self::assertSame('NEXT', $entries[1]->name);
     }
 
-    public function testEscapedQuoteDoesNotCloseTheValue(): void
+    #[Test]
+    public function escapedQuoteDoesNotCloseTheValue(): void
     {
         $entries = new EnvFileScanner()->scan("A=\"say \\\"hi\nthere\"\nB=2");
 
@@ -40,7 +44,8 @@ final class EnvFileScannerTest extends TestCase
         self::assertSame("A=\"say \\\"hi\nthere\"", $entries[0]->text);
     }
 
-    public function testRecognizesExportPrefix(): void
+    #[Test]
+    public function recognizesExportPrefix(): void
     {
         $entry = new EnvFileScanner()->scan('export TOKEN="x"')[0];
 
@@ -49,7 +54,8 @@ final class EnvFileScannerTest extends TestCase
         self::assertSame('"x"', $entry->rawValue);
     }
 
-    public function testNonAssignmentLinesAreVerbatim(): void
+    #[Test]
+    public function nonAssignmentLinesAreVerbatim(): void
     {
         $entries = new EnvFileScanner()->scan("BARE_NAME\nnot an assignment");
 
@@ -57,7 +63,8 @@ final class EnvFileScannerTest extends TestCase
         self::assertFalse($entries[1]->isAssignment());
     }
 
-    public function testNormalizesLineEndings(): void
+    #[Test]
+    public function normalizesLineEndings(): void
     {
         $entries = new EnvFileScanner()->scan("A=1\r\nB=2\rC=3");
 

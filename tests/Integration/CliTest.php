@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Integration;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Runs bin/kariricode-dotenv as a real process and checks the documented
@@ -14,7 +15,8 @@ use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
  */
 final class CliTest extends IntegrationTestCase
 {
-    public function testKeygenPrintsKeyIdAndPrivateKey(): void
+    #[Test]
+    public function keygenPrintsKeyIdAndPrivateKey(): void
     {
         [$code, $out] = $this->runCli(['keygen']);
 
@@ -23,7 +25,8 @@ final class CliTest extends IntegrationTestCase
         self::assertMatchesRegularExpression('/^DOTENV_PRIVATE_KEY=\s+[0-9a-f]{64}$/m', $out);
     }
 
-    public function testEncryptWithOutputLeavesInputUntouchedAndDecryptRestoresValues(): void
+    #[Test]
+    public function encryptWithOutputLeavesInputUntouchedAndDecryptRestoresValues(): void
     {
         $original = "PASS='pa\$word'\nNOTE=abc # keep me\nMULTI=\"line1\nline2\"\n";
         $this->createEnvFile('.env', $original);
@@ -44,7 +47,8 @@ final class CliTest extends IntegrationTestCase
         );
     }
 
-    public function testDecryptWithWrongKeyExitsOneWithACleanMessage(): void
+    #[Test]
+    public function decryptWithWrongKeyExitsOneWithACleanMessage(): void
     {
         $this->createEnvFile('.env', 'A=secret');
         $this->runCli(['encrypt', '.env', '--key=' . $this->generateKey()]);
@@ -56,7 +60,8 @@ final class CliTest extends IntegrationTestCase
         self::assertSame("✗ [ENV_2752] Decryption failed — wrong key or corrupted payload.\n", $err);
     }
 
-    public function testExampleGenerateNeverCopiesMultilineBodies(): void
+    #[Test]
+    public function exampleGenerateNeverCopiesMultilineBodies(): void
     {
         $this->createEnvFile('.env', "# keys\nAPP=demo\nRSA_KEY=\"-----BEGIN-----\nsecretbody==\n-----END-----\"\n");
 
@@ -66,7 +71,8 @@ final class CliTest extends IntegrationTestCase
         self::assertSame("# keys\nAPP=\nRSA_KEY=\n", file_get_contents($this->fixturesDir . '/.env.example'));
     }
 
-    public function testDebugMasksEncryptedValuesUnlessRevealed(): void
+    #[Test]
+    public function debugMasksEncryptedValuesUnlessRevealed(): void
     {
         $key = $this->generateKey();
         $this->createEnvFile('.env', "SECRET=hunter2\nPLAIN=visible");
@@ -82,7 +88,8 @@ final class CliTest extends IntegrationTestCase
         self::assertStringContainsString("'hunter2'", $revealed);
     }
 
-    public function testValidateWithSchemaListsEveryError(): void
+    #[Test]
+    public function validateWithSchemaListsEveryError(): void
     {
         $this->createEnvFile('.env', 'DB_PORT=abc');
         $this->createEnvFile('.env.schema', "[DB_HOST]\nrequired = true\n\n[DB_PORT]\ntype = integer\n");
@@ -96,7 +103,8 @@ final class CliTest extends IntegrationTestCase
         );
     }
 
-    public function testValidateAcceptsVariablesInjectedByTheProcessWithoutEnvSuperglobal(): void
+    #[Test]
+    public function validateAcceptsVariablesInjectedByTheProcessWithoutEnvSuperglobal(): void
     {
         $this->createEnvFile('.env', 'APP_NAME=demo');
         $this->createEnvFile('.env.example', "APP_NAME=\nDB_PASSWORD=");
@@ -111,7 +119,8 @@ final class CliTest extends IntegrationTestCase
         self::assertStringContainsString('All variables from .env.example are defined', $out);
     }
 
-    public function testValidateListsEveryMissingVariable(): void
+    #[Test]
+    public function validateListsEveryMissingVariable(): void
     {
         $this->createEnvFile('.env', 'APP_NAME=demo');
         $this->createEnvFile('.env.example', "APP_NAME=\nDB_HOST=\nDB_PASSWORD=");
@@ -123,7 +132,8 @@ final class CliTest extends IntegrationTestCase
         self::assertStringContainsString('DB_PASSWORD is required but not defined.', $err);
     }
 
-    public function testCacheDumpReportsEnvironmentResolvedFromProcess(): void
+    #[Test]
+    public function cacheDumpReportsEnvironmentResolvedFromProcess(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=base');
         $this->createEnvFile('.env.production', 'DB_HOST=prod-host');
@@ -143,7 +153,8 @@ final class CliTest extends IntegrationTestCase
         self::assertSame('cache', $app->debug()['DB_HOST']['source']);
     }
 
-    public function testCacheDumpIsUsedByAnApplicationCallingBootEnv(): void
+    #[Test]
+    public function cacheDumpIsUsedByAnApplicationCallingBootEnv(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=base');
         $this->createEnvFile('.env.production', 'DB_HOST=prod-host');
@@ -162,7 +173,8 @@ final class CliTest extends IntegrationTestCase
         self::assertSame('cache', $app->debug()['DB_HOST']['source']);
     }
 
-    public function testDiffComparesParsedValues(): void
+    #[Test]
+    public function diffComparesParsedValues(): void
     {
         $this->createEnvFile('a.env', "A=\"x\"\nB=1\nONLY_A=1");
         $this->createEnvFile('b.env', "A=x\nB=2\nONLY_B=1");
@@ -176,7 +188,8 @@ final class CliTest extends IntegrationTestCase
         );
     }
 
-    public function testUnknownCommandAndInvalidModeExitOne(): void
+    #[Test]
+    public function unknownCommandAndInvalidModeExitOne(): void
     {
         self::assertSame(1, $this->runCli(['nope'])[0]);
 

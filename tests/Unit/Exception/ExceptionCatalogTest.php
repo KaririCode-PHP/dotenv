@@ -39,6 +39,12 @@ final class ExceptionCatalogTest extends TestCase
             Validation::class,
             '[ENV_2700] Invalid variable name "1BAD" at line 3 in ".env". Names must match [A-Za-z_][A-Za-z0-9_.]* (letters, digits, underscores, dots).',
         ];
+        yield 'variable name invalid, never repeated' => [
+            static fn(): DotenvException => ParseException::variableNameInvalid(3, '.env'),
+            EnvCode::InvalidVariableName,
+            Validation::class,
+            '[ENV_2700] Invalid variable name at line 3 in ".env". Names must match [A-Za-z_][A-Za-z0-9_.]* (letters, digits, underscores, dots).',
+        ];
         yield 'invalid strict variable name' => [
             static fn(): DotenvException => ParseException::invalidVariableName('lower', 1, '/app/.env', true),
             EnvCode::InvalidVariableName,
@@ -69,6 +75,12 @@ final class ExceptionCatalogTest extends TestCase
             Configuration::class,
             "[ENV_2720] Invalid environment name \"../etc\". Use letters, digits, '_' or '-' (e.g. production, staging-eu).",
         ];
+        yield 'invalid environment name, never repeated' => [
+            static fn(): DotenvException => ConfigurationException::environmentNameInvalid(),
+            EnvCode::InvalidEnvironmentName,
+            Configuration::class,
+            "[ENV_2720] Invalid environment name. Use letters, digits, '_' or '-' (e.g. production, staging-eu).",
+        ];
         yield 'empty separator' => [
             static fn(): DotenvException => ConfigurationException::emptySeparator(),
             EnvCode::EmptySeparator,
@@ -81,11 +93,23 @@ final class ExceptionCatalogTest extends TestCase
             Configuration::class,
             "[ENV_2722] Invalid value 'sometimes' for --mode. Allowed: immutable, overwrite.",
         ];
+        yield 'option value not allowed' => [
+            static fn(): DotenvException => ConfigurationException::optionValueNotAllowed('mode', ['immutable', 'overwrite']),
+            EnvCode::InvalidOption,
+            Configuration::class,
+            '[ENV_2722] Invalid value for --mode. Allowed: immutable, overwrite.',
+        ];
         yield 'invalid regex pattern' => [
             static fn(): DotenvException => ConfigurationException::invalidRegexPattern('/unterminated'),
             EnvCode::InvalidRegexPattern,
             Configuration::class,
             '[ENV_2723] Invalid regular expression: "/unterminated"',
+        ];
+        yield 'invalid regex' => [
+            static fn(): DotenvException => ConfigurationException::invalidRegex('/unterminated'),
+            EnvCode::InvalidRegexPattern,
+            Configuration::class,
+            '[ENV_2723] Invalid regular expression: it is empty or does not compile.',
         ];
         yield 'invalid encryption key' => [
             static fn(): DotenvException => ConfigurationException::invalidEncryptionKey(),
@@ -117,6 +141,12 @@ final class ExceptionCatalogTest extends TestCase
             Validation::class,
             "[ENV_2732] Schema validation failed: Unknown type 'uuid' for [ID].",
         ];
+        yield 'unknown schema type' => [
+            static fn(): DotenvException => ValidationException::unknownSchemaType('ID'),
+            EnvCode::SchemaViolation,
+            Validation::class,
+            '[ENV_2732] Schema validation failed: "ID" has a type the schema does not know.',
+        ];
         yield 'invalid base64' => [
             static fn(): DotenvException => ConversionException::invalidBase64(),
             EnvCode::InvalidBase64,
@@ -134,6 +164,12 @@ final class ExceptionCatalogTest extends TestCase
             EnvCode::EncryptionFailed,
             Runtime::class,
             '[ENV_2750] Encryption failed: error:1C800064:Provider routines::bad decrypt',
+        ];
+        yield 'encryption refused' => [
+            static fn(): DotenvException => EncryptionException::encryptionRefused('error:0A000086:SSL routines'),
+            EnvCode::EncryptionFailed,
+            Runtime::class,
+            '[ENV_2750] Encryption failed: OpenSSL could not encrypt the value.',
         ];
         yield 'malformed payload' => [
             static fn(): DotenvException => EncryptionException::malformedPayload(),
@@ -210,5 +246,41 @@ final class ExceptionCatalogTest extends TestCase
 
         self::assertStringNotContainsString("\n", $message);
         self::assertStringContainsString('APP\\n[ENV_2700] forged', $message);
+    }
+
+    #[Test]
+    public function whatAHandlerReadsIsTypedData(): void
+    {
+        $option = ConfigurationException::optionValueNotAllowed('mode', ['immutable', 'overwrite']);
+        $parse = ParseException::variableNameInvalid(3, '.env');
+        $quote = ParseException::unterminatedQuote(7, '/app/.env');
+
+        self::assertSame(['mode', ['immutable', 'overwrite']], [$option->option, $option->allowed]);
+        self::assertSame('/unterminated', ConfigurationException::invalidRegex('/unterminated')->pattern);
+        self::assertSame([3, '.env', 7, '/app/.env'], [$parse->lineNumber, $parse->filePath, $quote->lineNumber, $quote->filePath]);
+        self::assertSame('/app/.env', FileNotFoundException::forPath('/app/.env')->path);
+        self::assertSame('/tmp/env.php', CacheException::writeFailed('/tmp/env.php')->path);
+        self::assertSame('APP_ENV', ImmutableException::alreadyDefined('APP_ENV')->variable);
+        self::assertSame('JSON array', ConversionException::jsonStructureExpected('JSON array')->expected);
+        self::assertSame('error:0A000086', EncryptionException::encryptionRefused('error:0A000086')->opensslError);
+        self::assertNull(EncryptionException::encryptionRefused(null)->opensslError);
+        self::assertSame(['"ID" has a type the schema does not know.'], ValidationException::unknownSchemaType('ID')->errors());
+    }
+
+    #[Test]
+    public function aFiveZeroCallerCanStillBuildTheSevenExceptionsWithNew(): void
+    {
+        /** @psalm-suppress DeprecatedMethod the deprecated constructors are the subject of the test (ADR-012) */
+        $built = [
+            new CacheException(EnvCode::CacheWriteFailed, 'x'),
+            new ConfigurationException(EnvCode::InvalidOption, 'x'),
+            new ConversionException(EnvCode::InvalidBase64, 'x'),
+            new EncryptionException(EnvCode::EncryptionFailed, 'x'),
+            new FileNotFoundException(EnvCode::FileNotFound, 'x'),
+            new ImmutableException(EnvCode::AlreadyDefined, 'x'),
+            new ParseException(EnvCode::UnterminatedQuote, 'x'),
+        ];
+
+        self::assertSame([2760, 2722, 2740, 2750, 2710, 2711, 2701], array_map(static fn(\Throwable $error): int => $error->getCode(), $built));
     }
 }

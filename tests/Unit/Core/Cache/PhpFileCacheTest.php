@@ -6,6 +6,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Cache;
 
 use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
 use KaririCode\Dotenv\Core\Cache\PhpFileCache;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class PhpFileCacheTest extends TestCase
@@ -32,7 +33,8 @@ final class PhpFileCacheTest extends TestCase
 
     // ── Round Trip ───────────────────────────────────────────────────────
 
-    public function testDumpAndLoadRoundTrip(): void
+    #[Test]
+    public function dumpAndLoadRoundTrip(): void
     {
         $source = $this->writeSource('.env', 'A=1');
         $path = $this->tempDir . '/.env.cache.php';
@@ -50,7 +52,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertFalse($loaded->encrypted);
     }
 
-    public function testDumpHandlesSpecialCharacters(): void
+    #[Test]
+    public function dumpHandlesSpecialCharacters(): void
     {
         $variables = [
             'QUOTES' => "it's \"quoted\"",
@@ -66,7 +69,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertSame($variables, $this->cache->load($path)?->variables);
     }
 
-    public function testVariableNamesCannotCollideWithMetadata(): void
+    #[Test]
+    public function variableNamesCannotCollideWithMetadata(): void
     {
         $path = $this->tempDir . '/.env.cache.php';
         $variables = ['meta' => 'x', '__metadata' => 'y', 'variables' => 'z'];
@@ -75,7 +79,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertSame($variables, $this->cache->load($path)?->variables);
     }
 
-    public function testDumpLeavesNoTemporaryFiles(): void
+    #[Test]
+    public function dumpLeavesNoTemporaryFiles(): void
     {
         $this->cache->dump($this->tempDir . '/.env.cache.php', new CacheSnapshot('load', null, null, [], ['A' => '1']));
 
@@ -84,12 +89,14 @@ final class PhpFileCacheTest extends TestCase
 
     // ── Staleness ────────────────────────────────────────────────────────
 
-    public function testLoadReturnsNullWhenFileMissing(): void
+    #[Test]
+    public function loadReturnsNullWhenFileMissing(): void
     {
         self::assertNull($this->cache->load($this->tempDir . '/nonexistent.php'));
     }
 
-    public function testLoadReturnsNullWhenASourceChanges(): void
+    #[Test]
+    public function loadReturnsNullWhenASourceChanges(): void
     {
         $source = $this->writeSource('.env.production', 'DB_HOST=v1');
         $path = $this->tempDir . '/.env.cache.php';
@@ -100,7 +107,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
-    public function testLoadReturnsNullWhenAnAbsentSourceAppears(): void
+    #[Test]
+    public function loadReturnsNullWhenAnAbsentSourceAppears(): void
     {
         $absent = $this->tempDir . '/.env.local';
         $path = $this->tempDir . '/.env.cache.php';
@@ -111,7 +119,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
-    public function testLoadRejectsTheLegacyFormat(): void
+    #[Test]
+    public function loadRejectsTheLegacyFormat(): void
     {
         $path = $this->tempDir . '/.env.cache.php';
         file_put_contents($path, "<?php return ['__metadata' => ['source_hash' => ''], 'A' => 'B'];");
@@ -119,7 +128,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
-    public function testLoadRejectsMalformedPayloads(): void
+    #[Test]
+    public function loadRejectsMalformedPayloads(): void
     {
         $path = $this->tempDir . '/.env.cache.php';
 
@@ -133,7 +143,8 @@ final class PhpFileCacheTest extends TestCase
 
     // ── Clear ────────────────────────────────────────────────────────────
 
-    public function testClearRemovesFile(): void
+    #[Test]
+    public function clearRemovesFile(): void
     {
         $path = $this->tempDir . '/.env.cache.php';
         $this->cache->dump($path, new CacheSnapshot('load', null, null, [], ['KEY' => 'value']));
@@ -143,7 +154,8 @@ final class PhpFileCacheTest extends TestCase
         self::assertFileDoesNotExist($path);
     }
 
-    public function testClearSilentlyIgnoresMissingFile(): void
+    #[Test]
+    public function clearSilentlyIgnoresMissingFile(): void
     {
         $this->cache->clear($this->tempDir . '/missing.php');
 
@@ -152,14 +164,16 @@ final class PhpFileCacheTest extends TestCase
 
     // ── Source Hash ──────────────────────────────────────────────────────
 
-    public function testComputeSourceHashIsDeterministic(): void
+    #[Test]
+    public function computeSourceHashIsDeterministic(): void
     {
         $source = $this->writeSource('.env', 'A=1');
 
         self::assertSame($this->cache->computeSourceHash([$source]), $this->cache->computeSourceHash([$source]));
     }
 
-    public function testComputeSourceHashDistinguishesAbsentFromEmptyFile(): void
+    #[Test]
+    public function computeSourceHashDistinguishesAbsentFromEmptyFile(): void
     {
         $path = $this->tempDir . '/.env';
         $absent = $this->cache->computeSourceHash([$path]);

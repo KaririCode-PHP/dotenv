@@ -10,6 +10,7 @@ use KaririCode\Dotenv\Exception\CacheException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Regression tests for cache freshness, strategy matching and secrecy.
@@ -24,7 +25,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         $this->cachePath = $this->fixturesDir . '/.env.cache.php';
     }
 
-    public function testCacheNeverStoresPlaintextWhenAKeyIsConfigured(): void
+    #[Test]
+    public function cacheNeverStoresPlaintextWhenAKeyIsConfigured(): void
     {
         $key = KeyPair::generate()->privateKey;
         $encrypted = new Encryptor($key)->encrypt('s3cr3t-pw');
@@ -47,7 +49,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('demo', $reader->get('APP_NAME'));
     }
 
-    public function testEncryptedCacheIsIgnoredWithoutAKey(): void
+    #[Test]
+    public function encryptedCacheIsIgnoredWithoutAKey(): void
     {
         $key = KeyPair::generate()->privateKey;
         $this->createEnvFile('.env', 'APP_NAME=demo');
@@ -61,7 +64,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('.env', $reader->debug()['APP_NAME']['source']);
     }
 
-    public function testBootEnvCacheIsInvalidatedWhenACascadeFileChanges(): void
+    #[Test]
+    public function bootEnvCacheIsInvalidatedWhenACascadeFileChanges(): void
     {
         $this->createEnvFile('.env', "APP_ENV=production\nDB_HOST=base");
         $this->createEnvFile('.env.production', 'DB_HOST=prod-v1');
@@ -80,7 +84,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('.env.production', $reader->debug()['DB_HOST']['source']);
     }
 
-    public function testCacheIsInvalidatedWhenANewLocalFileAppears(): void
+    #[Test]
+    public function cacheIsInvalidatedWhenANewLocalFileAppears(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=base');
         $config = new DotenvConfiguration(loadMode: LoadMode::Overwrite, cachePath: $this->cachePath);
@@ -97,7 +102,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('local-override', $reader->get('DB_HOST'));
     }
 
-    public function testCacheWrittenByLoadIsNotReusedByBootEnv(): void
+    #[Test]
+    public function cacheWrittenByLoadIsNotReusedByBootEnv(): void
     {
         $this->createEnvFile('.env', "APP_ENV=production\nDB_HOST=base");
         $this->createEnvFile('.env.production', 'DB_HOST=prod-host');
@@ -113,7 +119,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('prod-host', $reader->get('DB_HOST'));
     }
 
-    public function testCacheIsNotReusedForAnotherRequestedEnvironment(): void
+    #[Test]
+    public function cacheIsNotReusedForAnotherRequestedEnvironment(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=base');
         $this->createEnvFile('.env.staging', 'DB_HOST=staging-host');
@@ -130,7 +137,8 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('prod-host', $reader->get('DB_HOST'));
     }
 
-    public function testDumpingBeforeLoadingFails(): void
+    #[Test]
+    public function dumpingBeforeLoadingFails(): void
     {
         $this->expectException(CacheException::class);
 

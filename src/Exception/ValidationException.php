@@ -27,14 +27,14 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  * Example:
  *
  *     try {
- *         $dotenv->validate()->required('DB_HOST', 'DB_PORT')->isInteger('DB_PORT')->assert();
+ *         $dotenv->validate()->required('DB_HOST', 'DB_PORT')->integer('DB_PORT')->assert();
  *     } catch (ValidationException $e) {
  *         foreach ($e->errors() as $error) {
  *             fwrite(STDERR, "- {$error}\n");
  *         }
  *     }
  *
- * References: ADR-008, SPEC-005, SPEC-006, ADR-010; Spec V4.3.3 §8.4
+ * References: ADR-008, SPEC-005, SPEC-006, ADR-010, ADR-012; Spec V4.3.3 §8.4
  * (Validation family). ARFA 1.3 P5: every failure reported in one pass.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
@@ -73,6 +73,17 @@ final class ValidationException extends ValidationBase implements DotenvExceptio
         );
     }
 
+    /** The type is never repeated: it is the rejected value (E-047). */
+    public static function unknownSchemaType(string $variable): self
+    {
+        $error = self::quote($variable) . ' has a type the schema does not know.';
+
+        return new self(code: EnvCode::SchemaViolation, message: "Schema validation failed: {$error}", errors: [$error]);
+    }
+
+    /**
+     * @deprecated 5.1.0 Removed in 6.0.0: use unknownSchemaType(), which states the rule (Specification 4.8.1 §8.4; ADR-012).
+     */
     public static function schemaViolation(string $message): self
     {
         return new self(code: EnvCode::SchemaViolation, message: "Schema validation failed: {$message}", errors: [$message]);

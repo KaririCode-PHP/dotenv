@@ -85,7 +85,9 @@ final readonly class Encryptor
         );
 
         if ($ciphertext === false) {
-            throw EncryptionException::encryptionFailed((string) openssl_error_string());
+            $error = openssl_error_string();
+
+            throw EncryptionException::encryptionRefused($error === false ? null : $error);
         }
 
         return self::PREFIX . base64_encode($nonce . $ciphertext . $tag);

@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\InterpolationContext;
 use KaririCode\Dotenv\Exception\ParseException;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class DotenvParserTest extends TestCase
@@ -20,35 +21,40 @@ final class DotenvParserTest extends TestCase
 
     // ── Basic Parsing ────────────────────────────────────────────────────
 
-    public function testParsesSimpleKeyValue(): void
+    #[Test]
+    public function parsesSimpleKeyValue(): void
     {
         $result = $this->parser->parse("FOO=bar\nBAZ=qux");
 
         self::assertSame(['FOO' => 'bar', 'BAZ' => 'qux'], $result);
     }
 
-    public function testSkipsEmptyLines(): void
+    #[Test]
+    public function skipsEmptyLines(): void
     {
         $result = $this->parser->parse("FOO=bar\n\n\nBAZ=qux\n");
 
         self::assertSame(['FOO' => 'bar', 'BAZ' => 'qux'], $result);
     }
 
-    public function testSkipsCommentLines(): void
+    #[Test]
+    public function skipsCommentLines(): void
     {
         $result = $this->parser->parse("# This is a comment\nFOO=bar\n# Another comment\nBAZ=qux");
 
         self::assertSame(['FOO' => 'bar', 'BAZ' => 'qux'], $result);
     }
 
-    public function testStripsExportPrefix(): void
+    #[Test]
+    public function stripsExportPrefix(): void
     {
         $result = $this->parser->parse("export FOO=bar\nexport BAZ=qux");
 
         self::assertSame(['FOO' => 'bar', 'BAZ' => 'qux'], $result);
     }
 
-    public function testEmptyValueForBareKey(): void
+    #[Test]
+    public function emptyValueForBareKey(): void
     {
         $result = $this->parser->parse('FOO=');
 
@@ -57,42 +63,48 @@ final class DotenvParserTest extends TestCase
 
     // ── Quoted Values ────────────────────────────────────────────────────
 
-    public function testParsesDoubleQuotedValues(): void
+    #[Test]
+    public function parsesDoubleQuotedValues(): void
     {
         $result = $this->parser->parse('FOO="hello world"');
 
         self::assertSame(['FOO' => 'hello world'], $result);
     }
 
-    public function testParsesSingleQuotedValues(): void
+    #[Test]
+    public function parsesSingleQuotedValues(): void
     {
         $result = $this->parser->parse("FOO='hello world'");
 
         self::assertSame(['FOO' => 'hello world'], $result);
     }
 
-    public function testSingleQuotesAreRawLiteral(): void
+    #[Test]
+    public function singleQuotesAreRawLiteral(): void
     {
         $result = $this->parser->parse("FOO='hello \$BAR \${BAZ}'");
 
         self::assertSame(['FOO' => 'hello $BAR ${BAZ}'], $result);
     }
 
-    public function testDoubleQuotedEscapeSequences(): void
+    #[Test]
+    public function doubleQuotedEscapeSequences(): void
     {
         $result = $this->parser->parse('FOO="hello\nworld\ttab"');
 
         self::assertSame(['FOO' => "hello\nworld\ttab"], $result);
     }
 
-    public function testDoubleQuotedEscapedQuote(): void
+    #[Test]
+    public function doubleQuotedEscapedQuote(): void
     {
         $result = $this->parser->parse('FOO="say \"hello\""');
 
         self::assertSame(['FOO' => 'say "hello"'], $result);
     }
 
-    public function testUnterminatedDoubleQuoteThrows(): void
+    #[Test]
+    public function unterminatedDoubleQuoteThrows(): void
     {
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Unterminated');
@@ -100,7 +112,8 @@ final class DotenvParserTest extends TestCase
         $this->parser->parse('FOO="unterminated');
     }
 
-    public function testUnterminatedSingleQuoteThrows(): void
+    #[Test]
+    public function unterminatedSingleQuoteThrows(): void
     {
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Unterminated');
@@ -110,14 +123,16 @@ final class DotenvParserTest extends TestCase
 
     // ── Inline Comments ──────────────────────────────────────────────────
 
-    public function testStripsInlineComments(): void
+    #[Test]
+    public function stripsInlineComments(): void
     {
         $result = $this->parser->parse('FOO=bar # this is a comment');
 
         self::assertSame(['FOO' => 'bar'], $result);
     }
 
-    public function testHashInsideQuotesIsNotComment(): void
+    #[Test]
+    public function hashInsideQuotesIsNotComment(): void
     {
         $result = $this->parser->parse('FOO="bar # not a comment"');
 
@@ -126,42 +141,48 @@ final class DotenvParserTest extends TestCase
 
     // ── Variable Interpolation ───────────────────────────────────────────
 
-    public function testExpandsBraceVariables(): void
+    #[Test]
+    public function expandsBraceVariables(): void
     {
         $result = $this->parser->parse("FOO=hello\nBAR=\${FOO} world");
 
         self::assertSame(['FOO' => 'hello', 'BAR' => 'hello world'], $result);
     }
 
-    public function testExpandsBareVariables(): void
+    #[Test]
+    public function expandsBareVariables(): void
     {
         $result = $this->parser->parse("FOO=hello\nBAR=\$FOO world");
 
         self::assertSame(['FOO' => 'hello', 'BAR' => 'hello world'], $result);
     }
 
-    public function testExpandsVariablesInDoubleQuotes(): void
+    #[Test]
+    public function expandsVariablesInDoubleQuotes(): void
     {
         $result = $this->parser->parse("APP=KaririCode\nGREET=\"Welcome to \${APP}\"");
 
         self::assertSame(['APP' => 'KaririCode', 'GREET' => 'Welcome to KaririCode'], $result);
     }
 
-    public function testDefaultValueSyntax(): void
+    #[Test]
+    public function defaultValueSyntax(): void
     {
         $result = $this->parser->parse('FOO=${UNDEFINED:-fallback}');
 
         self::assertSame(['FOO' => 'fallback'], $result);
     }
 
-    public function testDefaultValueIgnoredWhenDefined(): void
+    #[Test]
+    public function defaultValueIgnoredWhenDefined(): void
     {
         $result = $this->parser->parse("VAR=hello\nFOO=\${VAR:-fallback}");
 
         self::assertSame(['VAR' => 'hello', 'FOO' => 'hello'], $result);
     }
 
-    public function testAlternateSyntaxUsesAlternateWhenDefined(): void
+    #[Test]
+    public function alternateSyntaxUsesAlternateWhenDefined(): void
     {
         $result = $this->parser->parse("HOST=redis.local\nHAS_CACHE=\${HOST:+yes}");
 
@@ -171,21 +192,24 @@ final class DotenvParserTest extends TestCase
         ], $result);
     }
 
-    public function testAlternateSyntaxReturnsEmptyWhenUndefined(): void
+    #[Test]
+    public function alternateSyntaxReturnsEmptyWhenUndefined(): void
     {
         $result = $this->parser->parse('CACHE=${UNDEFINED_HOST:+redis://fallback}');
 
         self::assertSame(['CACHE' => ''], $result);
     }
 
-    public function testAlternateSyntaxReturnsEmptyWhenEmpty(): void
+    #[Test]
+    public function alternateSyntaxReturnsEmptyWhenEmpty(): void
     {
         $result = $this->parser->parse("HOST=\nHAS_CACHE=\${HOST:+yes}");
 
         self::assertSame(['HOST' => '', 'HAS_CACHE' => ''], $result);
     }
 
-    public function testUndefinedVariableResolvesToEmpty(): void
+    #[Test]
+    public function undefinedVariableResolvesToEmpty(): void
     {
         $result = $this->parser->parse('FOO=$NONEXISTENT');
 
@@ -194,7 +218,8 @@ final class DotenvParserTest extends TestCase
 
     // ── Multiline Values ─────────────────────────────────────────────────
 
-    public function testMultilineDoubleQuotedValue(): void
+    #[Test]
+    public function multilineDoubleQuotedValue(): void
     {
         $content = "FOO=\"line1\nline2\nline3\"";
         $result = $this->parser->parse($content);
@@ -204,7 +229,8 @@ final class DotenvParserTest extends TestCase
 
     // ── Strict Name Validation ───────────────────────────────────────────
 
-    public function testStrictNamesRejectsLowercase(): void
+    #[Test]
+    public function strictNamesRejectsLowercase(): void
     {
         $this->expectException(ParseException::class);
         $this->expectExceptionMessage('Invalid variable name');
@@ -212,14 +238,16 @@ final class DotenvParserTest extends TestCase
         $this->parser->parse('foo_bar=value', '.env', strictNames: true);
     }
 
-    public function testStrictNamesAcceptsUppercase(): void
+    #[Test]
+    public function strictNamesAcceptsUppercase(): void
     {
         $result = $this->parser->parse('FOO_BAR=value', '.env', strictNames: true);
 
         self::assertSame(['FOO_BAR' => 'value'], $result);
     }
 
-    public function testNonStrictAcceptsLowercase(): void
+    #[Test]
+    public function nonStrictAcceptsLowercase(): void
     {
         $result = $this->parser->parse('foo_bar=value', '.env', strictNames: false);
 
@@ -228,42 +256,48 @@ final class DotenvParserTest extends TestCase
 
     // ── Edge Cases ───────────────────────────────────────────────────────
 
-    public function testEmptyContent(): void
+    #[Test]
+    public function emptyContent(): void
     {
         $result = $this->parser->parse('');
 
         self::assertSame([], $result);
     }
 
-    public function testCommentOnlyContent(): void
+    #[Test]
+    public function commentOnlyContent(): void
     {
         $result = $this->parser->parse("# Just comments\n# Nothing else");
 
         self::assertSame([], $result);
     }
 
-    public function testValueWithEqualsSign(): void
+    #[Test]
+    public function valueWithEqualsSign(): void
     {
         $result = $this->parser->parse('CONNECTION=postgresql://user:pw@host/db?sslmode=require');
 
         self::assertSame(['CONNECTION' => 'postgresql://user:pw@host/db?sslmode=require'], $result);
     }
 
-    public function testWindowsLineEndings(): void
+    #[Test]
+    public function windowsLineEndings(): void
     {
         $result = $this->parser->parse("FOO=bar\r\nBAZ=qux\r\n");
 
         self::assertSame(['FOO' => 'bar', 'BAZ' => 'qux'], $result);
     }
 
-    public function testValueWithSpacesUnquoted(): void
+    #[Test]
+    public function valueWithSpacesUnquoted(): void
     {
         $result = $this->parser->parse('FOO=hello world');
 
         self::assertSame(['FOO' => 'hello world'], $result);
     }
 
-    public function testEscapedDollarInDoubleQuotes(): void
+    #[Test]
+    public function escapedDollarInDoubleQuotes(): void
     {
         $result = $this->parser->parse('PRICE="\\$100"');
 
@@ -272,21 +306,24 @@ final class DotenvParserTest extends TestCase
 
     // ── Regression: Escaping & Single-Pass Expansion ─────────────────────
 
-    public function testEscapedDollarInDoubleQuotesIsNeverInterpolated(): void
+    #[Test]
+    public function escapedDollarInDoubleQuotesIsNeverInterpolated(): void
     {
         $result = $this->parser->parse("HOME_DIR=/root\nPRICE=\"costs \\\$HOME_DIR\"");
 
         self::assertSame('costs $HOME_DIR', $result['PRICE']);
     }
 
-    public function testReferencedValueContainingDollarIsInsertedVerbatim(): void
+    #[Test]
+    public function referencedValueContainingDollarIsInsertedVerbatim(): void
     {
         $result = $this->parser->parse("PASSWORD='pa\$word'\nDSN=\"user:\${PASSWORD}@host\"");
 
         self::assertSame('user:pa$word@host', $result['DSN']);
     }
 
-    public function testDefaultOperandIsLiteralText(): void
+    #[Test]
+    public function defaultOperandIsLiteralText(): void
     {
         $result = $this->parser->parse("HOME_DIR=/root\nA=\${UNSET_KC:-\$HOME_DIR}\nB=\${UNSET_KC:-\${HOME_DIR}}");
 
@@ -294,7 +331,8 @@ final class DotenvParserTest extends TestCase
         self::assertSame('${HOME_DIR}', $result['B']);
     }
 
-    public function testContentContainingThePlaceholderTokenIsSafe(): void
+    #[Test]
+    public function contentContainingThePlaceholderTokenIsSafe(): void
     {
         $result = $this->parser->parse("RAW='\0kc-dollar\0'\nA=\"p\\\$q\"");
 
@@ -304,7 +342,8 @@ final class DotenvParserTest extends TestCase
 
     // ── Interpolation Context ────────────────────────────────────────────
 
-    public function testLockedValuesWinOverSameFileDefinitions(): void
+    #[Test]
+    public function lockedValuesWinOverSameFileDefinitions(): void
     {
         $context = new InterpolationContext(locked: ['DB_HOST' => 'real-host']);
 
@@ -314,7 +353,8 @@ final class DotenvParserTest extends TestCase
         self::assertSame('pgsql:host=real-host', $result['DSN']);
     }
 
-    public function testInheritedValuesAreVisibleButSameFileWins(): void
+    #[Test]
+    public function inheritedValuesAreVisibleButSameFileWins(): void
     {
         $context = new InterpolationContext(inherited: ['APP_NAME' => 'Kariri', 'REGION' => 'eu']);
 
@@ -323,7 +363,8 @@ final class DotenvParserTest extends TestCase
         self::assertSame('Kariri-us', $result['LABEL']);
     }
 
-    public function testValueFilterAppliesToSameFileReferencesOnly(): void
+    #[Test]
+    public function valueFilterAppliesToSameFileReferencesOnly(): void
     {
         $context = new InterpolationContext(valueFilter: static fn(string $v): string => strtoupper($v));
 

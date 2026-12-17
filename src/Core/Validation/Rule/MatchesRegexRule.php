@@ -36,7 +36,7 @@ final readonly class MatchesRegexRule implements ValidationRule
     public function __construct(string $pattern)
     {
         if ($pattern === '' || !self::compiles($pattern)) {
-            throw ConfigurationException::invalidRegexPattern($pattern);
+            throw ConfigurationException::invalidRegex($pattern);
         }
 
         $this->pattern = $pattern;

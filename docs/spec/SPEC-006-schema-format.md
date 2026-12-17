@@ -81,7 +81,7 @@ Applies the corresponding type validation rule.
 | `email` | `EmailRule` | Must pass `FILTER_VALIDATE_EMAIL`. |
 | `url` | `UrlRule` | Must pass `FILTER_VALIDATE_URL`. |
 
-Unknown types throw `ValidationException::schemaViolation()` at schema application time.
+Unknown types throw `ValidationException::unknownSchemaType()` at schema application time; the message names the variable, never the type.
 
 ```ini
 [DB_PORT]

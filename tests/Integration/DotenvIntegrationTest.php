@@ -13,6 +13,7 @@ use KaririCode\Dotenv\Core\Processor\UrlNormalizerProcessor;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Test;
 
 use function KaririCode\Dotenv\env;
 
@@ -20,7 +21,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 {
     // ── Loading ──────────────────────────────────────────────────────────
 
-    public function testLoadsEnvFile(): void
+    #[Test]
+    public function loadsEnvFile(): void
     {
         $this->createEnvFile('.env', <<<'ENV'
             TEST_STRING=hello world
@@ -51,7 +53,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('true', $_ENV['TEST_BOOL']);
     }
 
-    public function testEnvHelperFunction(): void
+    #[Test]
+    public function envHelperFunction(): void
     {
         $this->createEnvFile('.env', <<<'ENV'
             TEST_INT=99
@@ -66,7 +69,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('default', env('NONEXISTENT', 'default'));
     }
 
-    public function testVariableInterpolation(): void
+    #[Test]
+    public function variableInterpolation(): void
     {
         $this->createEnvFile('.env', <<<'ENV'
             APP_NAME=KaririCode
@@ -81,7 +85,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Load Modes ───────────────────────────────────────────────────────
 
-    public function testSkipExistingMode(): void
+    #[Test]
+    public function skipExistingMode(): void
     {
         $_ENV['IMMUTABLE_VAR'] = 'original';
 
@@ -94,7 +99,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('original', $_ENV['IMMUTABLE_VAR']);
     }
 
-    public function testOverwriteMode(): void
+    #[Test]
+    public function overwriteMode(): void
     {
         $_ENV['IMMUTABLE_VAR'] = 'original';
 
@@ -109,7 +115,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Validation ───────────────────────────────────────────────────────
 
-    public function testRequiredVariablesPass(): void
+    #[Test]
+    public function requiredVariablesPass(): void
     {
         $this->createEnvFile('.env', "FOO=bar\nBAZ=qux");
 
@@ -122,7 +129,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testRequiredVariablesThrowOnMissing(): void
+    #[Test]
+    public function requiredVariablesThrowOnMissing(): void
     {
         $this->createEnvFile('.env', 'FOO=bar');
 
@@ -137,7 +145,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Error Handling ───────────────────────────────────────────────────
 
-    public function testThrowsOnMissingFile(): void
+    #[Test]
+    public function throwsOnMissingFile(): void
     {
         $this->expectException(FileNotFoundException::class);
 
@@ -145,7 +154,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $dotenv->load();
     }
 
-    public function testSafeLoadSkipsMissingFile(): void
+    #[Test]
+    public function safeLoadSkipsMissingFile(): void
     {
         $dotenv = new Dotenv($this->fixturesDir . '/nonexistent');
         $dotenv->safeLoad();
@@ -156,7 +166,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Multiple Files ───────────────────────────────────────────────────
 
-    public function testLoadsMultipleFiles(): void
+    #[Test]
+    public function loadsMultipleFiles(): void
     {
         $this->createEnvFile('.env', "FOO=base\nBAR=base");
         $this->createEnvFile('.env.local', 'BAR=override');
@@ -171,7 +182,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Configuration ────────────────────────────────────────────────────
 
-    public function testDisableTypeCasting(): void
+    #[Test]
+    public function disableTypeCasting(): void
     {
         $this->createEnvFile('.env', 'TEST_INT=42');
 
@@ -184,7 +196,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Fluent Validation DSL ────────────────────────────────────────────
 
-    public function testValidationDslPasses(): void
+    #[Test]
+    public function validationDslPasses(): void
     {
         $this->createEnvFile('.env', <<<'ENV'
             DB_HOST=localhost
@@ -211,7 +224,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testValidationDslCollectsAllErrors(): void
+    #[Test]
+    public function validationDslCollectsAllErrors(): void
     {
         $this->createEnvFile('.env', <<<'ENV'
             DB_PORT=invalid
@@ -234,7 +248,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         }
     }
 
-    public function testValidationIfPresentSkipsMissing(): void
+    #[Test]
+    public function validationIfPresentSkipsMissing(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=localhost');
 
@@ -248,7 +263,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testValidationCustomCallback(): void
+    #[Test]
+    public function validationCustomCallback(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=pgsql:host=localhost');
 
@@ -264,7 +280,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Encryption ───────────────────────────────────────────────────────
 
-    public function testEncryptionRoundTrip(): void
+    #[Test]
+    public function encryptionRoundTrip(): void
     {
         $keyPair = KeyPair::generate();
         $encryptor = new Encryptor($keyPair->privateKey);
@@ -284,7 +301,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('my-secret-password', $_ENV['SECRET']);
     }
 
-    public function testPlaintextValuesPassThroughWithEncryptionEnabled(): void
+    #[Test]
+    public function plaintextValuesPassThroughWithEncryptionEnabled(): void
     {
         $keyPair = KeyPair::generate();
 
@@ -299,7 +317,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Cache ────────────────────────────────────────────────────────────
 
-    public function testCacheDumpAndLoad(): void
+    #[Test]
+    public function cacheDumpAndLoad(): void
     {
         $this->createEnvFile('.env', "DB_HOST=localhost\nDB_PORT=5432");
 
@@ -330,7 +349,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('cache', $dotenv2->debug()['DB_HOST']['source']);
     }
 
-    public function testCacheClear(): void
+    #[Test]
+    public function cacheClear(): void
     {
         $cachePath = $this->fixturesDir . '/.env.cache.php';
         file_put_contents($cachePath, '<?php return [];');
@@ -343,7 +363,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Environment-Aware Loading (bootEnv) ──────────────────────────────
 
-    public function testBootEnvCascadeLoading(): void
+    #[Test]
+    public function bootEnvCascadeLoading(): void
     {
         $this->createEnvFile('.env', "APP_ENV=staging\nDB_HOST=base-host\nDB_PORT=5432");
         $this->createEnvFile('.env.local', 'DB_HOST=local-host');
@@ -360,7 +381,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('staging_local_db', $dotenv->get('DB_NAME'));
     }
 
-    public function testBootEnvWithExplicitEnvironment(): void
+    #[Test]
+    public function bootEnvWithExplicitEnvironment(): void
     {
         $this->createEnvFile('.env', "DB_HOST=base\nAPP_ENV=ignored");
         $this->createEnvFile('.env.production', 'DB_HOST=prod-host');
@@ -372,7 +394,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('prod-host', $dotenv->get('DB_HOST'));
     }
 
-    public function testBootEnvSkipsTestLocalFile(): void
+    #[Test]
+    public function bootEnvSkipsTestLocalFile(): void
     {
         $this->createEnvFile('.env', 'APP_ENV=test');
         $this->createEnvFile('.env.test', 'DB_HOST=test-host');
@@ -386,7 +409,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertSame('test-host', $dotenv->get('DB_HOST'));
     }
 
-    public function testBootEnvReadsAppEnvFromEnvironment(): void
+    #[Test]
+    public function bootEnvReadsAppEnvFromEnvironment(): void
     {
         $_ENV['APP_ENV'] = 'production';
 
@@ -402,7 +426,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Allow/Deny List ──────────────────────────────────────────────────
 
-    public function testAllowListFilters(): void
+    #[Test]
+    public function allowListFilters(): void
     {
         $this->createEnvFile('.env', "DB_HOST=localhost\nDB_PORT=5432\nSECRET=hidden\nAPI_KEY=abc123");
 
@@ -419,7 +444,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertNull($dotenv->get('API_KEY'));
     }
 
-    public function testDenyListFilters(): void
+    #[Test]
+    public function denyListFilters(): void
     {
         $this->createEnvFile('.env', "DB_HOST=localhost\nSECRET=hidden\nAPI_KEY=abc123");
 
@@ -437,7 +463,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Processors ───────────────────────────────────────────────────────
 
-    public function testCsvProcessorSplitsValues(): void
+    #[Test]
+    public function csvProcessorSplitsValues(): void
     {
         $this->createEnvFile('.env', 'ALLOWED_IPS=192.168.1.1, 10.0.0.1, 172.16.0.1');
 
@@ -451,7 +478,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         );
     }
 
-    public function testGlobPatternProcessor(): void
+    #[Test]
+    public function globPatternProcessor(): void
     {
         $this->createEnvFile('.env', "APP_URL=https://example.com\nAPI_KEY=secret");
 
@@ -465,7 +493,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Schema Validation ────────────────────────────────────────────────
 
-    public function testSchemaValidationPasses(): void
+    #[Test]
+    public function schemaValidationPasses(): void
     {
         $this->createEnvFile('.env', "DB_HOST=localhost\nDB_PORT=5432\nAPP_ENV=production");
 
@@ -492,7 +521,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testSchemaValidationFails(): void
+    #[Test]
+    public function schemaValidationFails(): void
     {
         $this->createEnvFile('.env', "DB_PORT=invalid\nAPP_ENV=wrong");
 
@@ -518,7 +548,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Debug / Introspection ────────────────────────────────────────────
 
-    public function testDebugReturnsSourceTracking(): void
+    #[Test]
+    public function debugReturnsSourceTracking(): void
     {
         $this->createEnvFile('.env', "DB_HOST=localhost\nDB_PORT=5432");
 
@@ -534,7 +565,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertFalse($debug['DB_HOST']['overridden']);
     }
 
-    public function testDebugTracksOverrides(): void
+    #[Test]
+    public function debugTracksOverrides(): void
     {
         $this->createEnvFile('.env', 'DB_HOST=base');
         $this->createEnvFile('.env.local', 'DB_HOST=override');
@@ -552,7 +584,8 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── ${VAR:+alternate} Syntax ─────────────────────────────────────────
 
-    public function testAlternateSyntaxInIntegration(): void
+    #[Test]
+    public function alternateSyntaxInIntegration(): void
     {
         $this->createEnvFile('.env', "REDIS_HOST=redis.local\nHAS_CACHE=\${REDIS_HOST:+yes}");
 

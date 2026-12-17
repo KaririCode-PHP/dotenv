@@ -6,11 +6,13 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Core\Security\KeyPair;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class KeyPairTest extends TestCase
 {
-    public function testGenerateProducesValidKeyPair(): void
+    #[Test]
+    public function generateProducesValidKeyPair(): void
     {
         $kp = KeyPair::generate();
 
@@ -19,7 +21,8 @@ final class KeyPairTest extends TestCase
         self::assertSame(8, strlen($kp->publicId));
     }
 
-    public function testGenerateProducesUniqueKeys(): void
+    #[Test]
+    public function generateProducesUniqueKeys(): void
     {
         $kp1 = KeyPair::generate();
         $kp2 = KeyPair::generate();
@@ -27,7 +30,8 @@ final class KeyPairTest extends TestCase
         self::assertNotSame($kp1->privateKey, $kp2->privateKey);
     }
 
-    public function testFromPrivateKeyReconstitutes(): void
+    #[Test]
+    public function fromPrivateKeyReconstitutes(): void
     {
         $original = KeyPair::generate();
         $restored = KeyPair::fromPrivateKey($original->privateKey);
@@ -36,21 +40,24 @@ final class KeyPairTest extends TestCase
         self::assertSame($original->publicId, $restored->publicId);
     }
 
-    public function testFromPrivateKeyRejectsInvalidLength(): void
+    #[Test]
+    public function fromPrivateKeyRejectsInvalidLength(): void
     {
         $this->expectException(ConfigurationException::class);
 
         KeyPair::fromPrivateKey('abcdef');
     }
 
-    public function testFromPrivateKeyRejectsNonHex(): void
+    #[Test]
+    public function fromPrivateKeyRejectsNonHex(): void
     {
         $this->expectException(ConfigurationException::class);
 
         KeyPair::fromPrivateKey(str_repeat('g', 64));
     }
 
-    public function testGeneratedKeyWorksWithEncryptor(): void
+    #[Test]
+    public function generatedKeyWorksWithEncryptor(): void
     {
         $kp = KeyPair::generate();
         $encryptor = new \KaririCode\Dotenv\Core\Security\Encryptor($kp->privateKey);

@@ -11,13 +11,15 @@ use KaririCode\Dotenv\Exception\DotenvException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Regression tests for load-mode, cascade and interpolation semantics.
  */
 final class LoadingSemanticsTest extends IntegrationTestCase
 {
-    public function testSkipExistingStillAppliesCascadeOverrides(): void
+    #[Test]
+    public function skipExistingStillAppliesCascadeOverrides(): void
     {
         // ADR-006 decision matrix, "Cascade" row
         $this->createEnvFile('.env', 'X=a');
@@ -29,7 +31,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertSame('b', $dotenv->get('X'));
     }
 
-    public function testSkipExistingInterpolatesTheEffectiveValue(): void
+    #[Test]
+    public function skipExistingInterpolatesTheEffectiveValue(): void
     {
         $_ENV['DB_HOST'] = 'real-host';
         $this->createEnvFile('.env', "DB_HOST=file-host\nDSN=\"pgsql:host=\${DB_HOST}\"");
@@ -41,7 +44,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertSame('pgsql:host=real-host', $dotenv->get('DSN'));
     }
 
-    public function testCrossFileReferencesWorkWithoutPopulatingTheEnvironment(): void
+    #[Test]
+    public function crossFileReferencesWorkWithoutPopulatingTheEnvironment(): void
     {
         $this->createEnvFile('.env', 'APP_NAME=Kariri');
         $this->createEnvFile('.env.local', 'GREETING="Hi ${APP_NAME}"');
@@ -54,7 +58,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertArrayNotHasKey('GREETING', $_ENV);
     }
 
-    public function testReferenceToAnEncryptedValueSeesThePlaintext(): void
+    #[Test]
+    public function referenceToAnEncryptedValueSeesThePlaintext(): void
     {
         $key = KeyPair::generate()->privateKey;
         $password = new Encryptor($key)->encrypt('s3cr3t');
@@ -68,7 +73,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertSame('pgsql://' . 'app:s3cr3t@db/app', $dotenv->get('DATABASE_URL'));
     }
 
-    public function testDebugReportsWhichValuesWereEncrypted(): void
+    #[Test]
+    public function debugReportsWhichValuesWereEncrypted(): void
     {
         $key = KeyPair::generate()->privateKey;
         $this->createEnvFile('.env', 'SECRET="' . new Encryptor($key)->encrypt('x') . "\"\nPLAIN=y");
@@ -80,14 +86,16 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertFalse($dotenv->debug()['PLAIN']['encrypted']);
     }
 
-    public function testRejectsUnsafeEnvironmentNames(): void
+    #[Test]
+    public function rejectsUnsafeEnvironmentNames(): void
     {
         $this->expectException(ConfigurationException::class);
 
         new Dotenv($this->fixturesDir)->bootEnv('../../etc/passwd');
     }
 
-    public function testEmptyAppEnvFallsBackToDev(): void
+    #[Test]
+    public function emptyAppEnvFallsBackToDev(): void
     {
         $this->createEnvFile('.env', 'APP_ENV=');
         $this->createEnvFile('.env.dev', 'FROM_DEV=yes-dev');
@@ -98,7 +106,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertSame('yes-dev', $dotenv->variables()['FROM_DEV']->rawValue);
     }
 
-    public function testRequiredSeesVariablesSetOnlyThroughPutenv(): void
+    #[Test]
+    public function requiredSeesVariablesSetOnlyThroughPutenv(): void
     {
         putenv('KC_ONLY_PUTENV=1');
 
@@ -107,7 +116,8 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testEveryLibraryErrorIsADotenvException(): void
+    #[Test]
+    public function everyLibraryErrorIsADotenvException(): void
     {
         try {
             new Dotenv($this->fixturesDir, new DotenvConfiguration(encryptionKey: 'short'));

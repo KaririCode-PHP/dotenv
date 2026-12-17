@@ -243,7 +243,7 @@ final class Dotenv
      * // illustrative — $dotenv comes from your application or an earlier example
      * $dotenv->validate()
      *     ->required('DB_HOST', 'DB_PORT')
-     *     ->isInteger('DB_PORT')->between(1, 65535)
+     *     ->integer('DB_PORT')->between(1, 65535)
      *     ->assert();
      * ```
      */
@@ -533,7 +533,7 @@ final class Dotenv
             : $sourceValue;
 
         $type = $this->configuration->typeCasting ? $this->typeSystem->detect($value) : ValueType::String;
-        /** @var mixed $typedValue casters and processors may return any value */
+        /** @var mixed $typedValue casters and processors may return any value; Psalm reports MixedAssignment for any mixed value (E-077). */
         $typedValue = $this->applyProcessors(name: $name, value: $value, typedValue: $this->typeSystem->cast($value, $type));
 
         $this->variables[$name] = new EnvironmentVariable(
@@ -623,7 +623,11 @@ final class Dotenv
 
         foreach ([getenv(), $_SERVER, $_ENV] as $source) {
             /**
-             * @var array-key $name a numeric name becomes an integer key
+             * Psalm's stubs give getenv(), $_SERVER and $_ENV string keys, but PHP
+             * turns a numeric name into an integer key, which the check below
+             * needs to see (E-077).
+             *
+             * @var array-key $name
              * @var mixed $value
              */
             foreach ($source as $name => $value) {
@@ -646,7 +650,7 @@ final class Dotenv
     private function assertValidEnvironmentName(string $name): void
     {
         if (preg_match(self::ENVIRONMENT_NAME_PATTERN, $name) !== 1) {
-            throw ConfigurationException::invalidEnvironmentName($name);
+            throw ConfigurationException::environmentNameInvalid();
         }
     }
 
@@ -695,7 +699,7 @@ final class Dotenv
     {
         foreach ($this->processors as [$pattern, $processor]) {
             if ($this->matchGlob($pattern, $name)) {
-                /** @var mixed $typedValue a processor may return any value */
+                /** @var mixed $typedValue a processor may return any value; Psalm reports MixedAssignment for any mixed value (E-077). */
                 $typedValue = $processor->process($value, $typedValue);
             }
         }

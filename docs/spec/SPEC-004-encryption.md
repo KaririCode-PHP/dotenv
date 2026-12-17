@@ -204,7 +204,7 @@ A key of the wrong size is a `ConfigurationException` (Configuration family); a 
 |---|---|---|---|
 | Key is not 32 raw bytes or 64 hex chars | `ConfigurationException::invalidEncryptionKey()` | ENV_2724 | "Encryption key must be 32 raw bytes or a 64-character hex string (256-bit)." |
 | `KeyPair::fromPrivateKey()` input is not 64 hex chars | `ConfigurationException::invalidPrivateKey()` | ENV_2725 | "Private key must be a 64-character hex string (256-bit)." |
-| `openssl_encrypt()` fails | `EncryptionException::encryptionFailed($reason)` | ENV_2750 | "Encryption failed: {openssl_error_string}" |
+| `openssl_encrypt()` fails | `EncryptionException::encryptionRefused($opensslError)` | ENV_2750 | "Encryption failed: OpenSSL could not encrypt the value."; OpenSSL's error is `$opensslError` |
 | Payload is not base64 or shorter than 28 bytes | `EncryptionException::malformedPayload()` | ENV_2751 | "Invalid encrypted payload: malformed base64 or too short." |
 | Wrong key, tampering or corruption (tag mismatch) | `EncryptionException::decryptionFailed()` | ENV_2752 | "Decryption failed — wrong key or corrupted payload." |
 

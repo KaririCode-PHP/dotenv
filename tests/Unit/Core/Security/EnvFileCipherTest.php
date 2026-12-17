@@ -10,6 +10,7 @@ use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\EnvFileCipher;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EnvFileCipherTest extends TestCase
@@ -43,7 +44,8 @@ final class EnvFileCipherTest extends TestCase
     }
 
     #[DataProvider('assignments')]
-    public function testEncryptingNeverChangesWhatTheApplicationLoads(string $assignment): void
+    #[Test]
+    public function encryptingNeverChangesWhatTheApplicationLoads(string $assignment): void
     {
         $original = $this->parser->parse($assignment)['V'];
 
@@ -54,7 +56,8 @@ final class EnvFileCipherTest extends TestCase
     }
 
     #[DataProvider('assignments')]
-    public function testDecryptRestoresAnEquivalentFile(string $assignment): void
+    #[Test]
+    public function decryptRestoresAnEquivalentFile(string $assignment): void
     {
         $original = $this->parser->parse($assignment)['V'];
 
@@ -63,7 +66,8 @@ final class EnvFileCipherTest extends TestCase
         self::assertSame($original, $this->parser->parse($restored)['V']);
     }
 
-    public function testValuesWithReferencesAreSkipped(): void
+    #[Test]
+    public function valuesWithReferencesAreSkipped(): void
     {
         $result = $this->cipher->encrypt("DSN=\"pgsql:host=\${DB_HOST}\"\nRAW=\$HOME\nLIT='\$HOME'");
 
@@ -75,7 +79,8 @@ final class EnvFileCipherTest extends TestCase
         self::assertStringContainsString('DSN="pgsql:host=${DB_HOST}"', $result->content);
     }
 
-    public function testAlreadyEncryptedValuesAreNotEncryptedTwice(): void
+    #[Test]
+    public function alreadyEncryptedValuesAreNotEncryptedTwice(): void
     {
         $once = $this->cipher->encrypt('A=secret')->content;
 
@@ -85,7 +90,8 @@ final class EnvFileCipherTest extends TestCase
         self::assertSame([], $twice->changed);
     }
 
-    public function testPreservesCommentsBlankLinesAndExportPrefix(): void
+    #[Test]
+    public function preservesCommentsBlankLinesAndExportPrefix(): void
     {
         $content = "# database\n\nexport DB_PASSWORD=secret # rotated monthly\n";
 
@@ -95,7 +101,8 @@ final class EnvFileCipherTest extends TestCase
         self::assertStringEndsWith("\" # rotated monthly\n", $encrypted);
     }
 
-    public function testMultilineSecretBodyDisappearsFromTheFile(): void
+    #[Test]
+    public function multilineSecretBodyDisappearsFromTheFile(): void
     {
         $encrypted = $this->cipher->encrypt("KEY=\"-----BEGIN-----\nsecretbody==\n-----END-----\"\nNEXT=1")->content;
 
@@ -103,7 +110,8 @@ final class EnvFileCipherTest extends TestCase
         self::assertSame(2, substr_count($encrypted, "\n") + 1);
     }
 
-    public function testWrongKeyFailsWithSemanticException(): void
+    #[Test]
+    public function wrongKeyFailsWithSemanticException(): void
     {
         $encrypted = $this->cipher->encrypt('A=secret')->content;
 
