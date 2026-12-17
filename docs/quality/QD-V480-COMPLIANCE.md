@@ -7,7 +7,7 @@ KaririCode Devkit 1.9.0 (`kcode.phar`, SHA-256
 `a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b`) and the
 tools locked in `devkit.lock`. The component version is 5.1.0, released from this revision.
 
-**Status: PASS** — every §29.1 check that applies ran and passed here or, where marked CI, runs in CI.
+**Status: PASS** — every §29.1 check that applies ran and passed.
 
 **Standards:** Specification 4.8.1; ARFA 1.3 level 1; ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`).
 
@@ -22,7 +22,7 @@ tools locked in `devkit.lock`. The component version is 5.1.0, released from thi
 | Algorithmic cost | `kcode perf:audit` | 0 findings outside the baseline | 61 file(s) in 52 ms, 0 finding(s), 0 accepted by the baseline | pass |
 | Instruction counts | `composer perf-cachegrind` | every lane within 1% of the baseline (§13.4) | dotenv-resolve 855,692 (opcache) and 368,242 (jit) instructions per steady pass, PHP 8.4.28, within 0.01% of the baseline in three runs with `opcache.file_update_protection=0` (local run; ADR-012) | pass |
 | Unit tests | `composer test` | every suite passes; failOn* set | 431 tests, 4562 assertions | pass |
-| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 95%, mutation code coverage 100%, 51 escaped | CI |
+| Mutation | `composer mutation` | MSI and covered MSI ≥ 80% | covered-code MSI 95%, mutation code coverage 100%, 51 escaped | pass |
 | Security | `composer security` | no advisory; secret scan clean | no advisory, secret-scan: 0 finding(s) | pass |
 | Specification | `kcode spec:check` | 0 failed | passed (7 passed, 1 warning(s), 0 failed, 0 incomplete) | pass |
 | Examples (§17.3) | `kcode docs:examples:run` | 0 failed | 50 examples: 16 passed, 0 failed, 34 illustrative not run. | pass |
@@ -55,4 +55,3 @@ Open, not scored (E-006):
 | Item | Owner |
 |---|---|
 | Signed tag for the release (§32.2) | author |
-| Dependency review in CI needs the repository's dependency graph | author |
