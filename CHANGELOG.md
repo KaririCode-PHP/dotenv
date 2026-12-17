@@ -2,6 +2,38 @@
 
 All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [5.0.0] — 2026-12-16
+
+The folders of `src/` follow the project structure of the KaririCode
+Specification (§31). No behaviour changes: the moved classes keep their
+names and their code, and only their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x | 5.0 |
+  |---|---|
+  | `KaririCode\Dotenv\Cache\` | `KaririCode\Dotenv\Core\Cache\` |
+  | `KaririCode\Dotenv\Processor\` | `KaririCode\Dotenv\Core\Processor\` |
+  | `KaririCode\Dotenv\Schema\` | `KaririCode\Dotenv\Core\Schema\` |
+  | `KaririCode\Dotenv\Security\` | `KaririCode\Dotenv\Core\Security\` |
+  | `KaririCode\Dotenv\Type\` | `KaririCode\Dotenv\Core\Type\` |
+  | `KaririCode\Dotenv\Validation\` | `KaririCode\Dotenv\Core\Validation\` |
+
+- The tests mirror the new folders.
+- The lock moves to kariricode/contract 2.16.0 and kariricode/exception
+  2.1.10.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [4.5.1] — 2026-12-16
 
 Declares KaririCode Specification 4.6.0. Nothing in the public API is

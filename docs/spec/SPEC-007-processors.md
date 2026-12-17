@@ -73,8 +73,8 @@ For a given variable, processors are applied in pattern registration order:
 
 ```php
 // illustrative — $dotenv comes from your application or an earlier example
-use KaririCode\Dotenv\Processor\TrimProcessor;
-use KaririCode\Dotenv\Processor\UrlNormalizerProcessor;
+use KaririCode\Dotenv\Core\Processor\TrimProcessor;
+use KaririCode\Dotenv\Core\Processor\UrlNormalizerProcessor;
 
 $dotenv->addProcessor('*_URL', new TrimProcessor());           // Runs first
 $dotenv->addProcessor('*_URL', new UrlNormalizerProcessor());  // Runs second
@@ -89,8 +89,8 @@ If multiple patterns match the same variable, all matching processors run in reg
 Splits a comma-delimited string into an array of trimmed values.
 
 ```php
-use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Contract\VariableProcessor;
+use KaririCode\Dotenv\Exception\ConfigurationException;
 
 final readonly class CsvToArrayProcessor implements VariableProcessor
 {
@@ -127,7 +127,7 @@ Custom separator:
 
 ```php
 // illustrative — a fragment of a larger file
-use KaririCode\Dotenv\Processor\CsvToArrayProcessor;
+use KaririCode\Dotenv\Core\Processor\CsvToArrayProcessor;
 
 new CsvToArrayProcessor(separator: '|')  // "a|b|c" → ["a", "b", "c"]
 ```
@@ -137,8 +137,8 @@ new CsvToArrayProcessor(separator: '|')  // "a|b|c" → ["a", "b", "c"]
 Decodes a base64-encoded raw value (strict mode). Invalid input throws `ConversionException::invalidBase64()` — "Invalid base64 value: cannot decode."
 
 ```php
-use KaririCode\Dotenv\Exception\ConversionException;
 use KaririCode\Dotenv\Contract\VariableProcessor;
+use KaririCode\Dotenv\Exception\ConversionException;
 
 final readonly class Base64DecodeProcessor implements VariableProcessor
 {

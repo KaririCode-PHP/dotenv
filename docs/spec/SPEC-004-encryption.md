@@ -22,7 +22,7 @@ KaririCode\Dotenv supports per-value AES-256-GCM encryption, allowing secrets to
 ### 3.1 Key Generation
 
 ```php
-use KaririCode\Dotenv\Security\KeyPair;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 
 $keyPair = KeyPair::generate();
 echo $keyPair->privateKey; // 64-char hex string (256-bit key)
@@ -56,7 +56,7 @@ The private key must **never** be committed to version control. Recommended stor
 
 ```php
 // illustrative — $hexKey comes from your application or an earlier example
-use KaririCode\Dotenv\Security\KeyPair;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 
 $keyPair = KeyPair::fromPrivateKey($hexKey);
 // Derives the same publicId from the key — useful for verification
@@ -96,7 +96,7 @@ A value is considered encrypted if and only if it starts with the ASCII prefix `
 
 ```php
 // illustrative — $value comes from your application or an earlier example
-use KaririCode\Dotenv\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\Encryptor;
 
 Encryptor::isEncrypted($value); // str_starts_with($value, 'encrypted:')
 ```

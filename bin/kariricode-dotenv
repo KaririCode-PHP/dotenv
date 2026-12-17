@@ -27,7 +27,7 @@ namespace KaririCode\Dotenv\Console;
     exit(1);
 })();
 
-use KaririCode\Dotenv\Cache\PhpFileCache;
+use KaririCode\Dotenv\Core\Cache\PhpFileCache;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\EnvFileScanner;
 use KaririCode\Dotenv\Dotenv;
@@ -36,9 +36,9 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\DotenvException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ValidationException;
-use KaririCode\Dotenv\Security\Encryptor;
-use KaririCode\Dotenv\Security\EnvFileCipher;
-use KaririCode\Dotenv\Security\KeyPair;
+use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\EnvFileCipher;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 
 // ── Entry Point ──────────────────────────────────────────────────────

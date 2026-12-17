@@ -76,7 +76,7 @@ final class ArfaConformanceTest extends TestCase
     private const array QUALITY_GATES = ['test', 'test-conformance', 'phpstan', 'psalm', 'cs-check', 'complexity', 'mutation', 'security'];
 
     /** Values, snapshots and configuration: immutable once built. */
-    private const string VALUE_TYPES = '#^(ValueObject/|Cache/CacheSnapshot\.php\z|Core/(EnvEntry|InterpolationContext|ValueContext)\.php\z|Security/CipherResult\.php\z)#';
+    private const string VALUE_TYPES = '#^(ValueObject/|Core/Cache/CacheSnapshot\.php\z|Core/(EnvEntry|InterpolationContext|ValueContext)\.php\z|Core/Security/CipherResult\.php\z)#';
 
     // ── Files ────────────────────────────────────────────────────────────
 

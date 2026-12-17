@@ -87,9 +87,9 @@ Detection order: Null (200) → Boolean (190) → Integer (180) → Float (170) 
 ## Load modes and cascade
 
 ```php
+use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
-use KaririCode\Dotenv\Dotenv;
 
 $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(loadMode: LoadMode::SkipExisting));
 $dotenv->bootEnv();            // environment: argument, config, APP_ENV, else "dev"
@@ -174,7 +174,7 @@ The cache is used only when it was produced by the same loader for the same requ
 
 ```php
 // illustrative — $dotenv comes from your application or an earlier example
-use KaririCode\Dotenv\Processor\{CsvToArrayProcessor, UrlNormalizerProcessor};
+use KaririCode\Dotenv\Core\Processor\{CsvToArrayProcessor, UrlNormalizerProcessor};
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 
 $dotenv->addProcessor('ALLOWED_IPS', new CsvToArrayProcessor());   // "a, b" → ["a", "b"]
@@ -217,7 +217,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 53 public types tagged `@api` are covered: within 4.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
