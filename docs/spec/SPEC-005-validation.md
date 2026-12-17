@@ -250,7 +250,7 @@ The `errors()` method returns a flat list of failure messages, suitable for disp
 The `EnvironmentValidator` receives a `Closure(string): ?string` that resolves variable names to raw string values. This decouples validation from the storage mechanism:
 
 ```php
-use KaririCode\Dotenv\Validation\EnvironmentValidator;
+use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
 
 new EnvironmentValidator(
     fn (string $name): ?string => $this->resolveRawValue($name),

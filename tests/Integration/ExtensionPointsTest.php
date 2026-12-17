@@ -13,7 +13,7 @@ use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Enum\ValueType;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ValidationException;
-use KaririCode\Dotenv\Validation\Rule\BetweenRule;
+use KaririCode\Dotenv\Core\Validation\Rule\BetweenRule;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use PHPUnit\Framework\Attributes\Test;
 

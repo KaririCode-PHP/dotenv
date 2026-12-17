@@ -10,8 +10,8 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ImmutableException;
-use KaririCode\Dotenv\Security\Encryptor;
-use KaririCode\Dotenv\Security\KeyPair;
+use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use PHPUnit\Framework\Attributes\Test;
 

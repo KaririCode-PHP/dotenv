@@ -8,8 +8,8 @@ use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\DotenvException;
-use KaririCode\Dotenv\Security\Encryptor;
-use KaririCode\Dotenv\Security\KeyPair;
+use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 
 /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv;
 
-use KaririCode\Dotenv\Type\TypeSystem;
+use KaririCode\Dotenv\Core\Type\TypeSystem;
 
 /**
  * Retrieves an environment variable with automatic type casting.

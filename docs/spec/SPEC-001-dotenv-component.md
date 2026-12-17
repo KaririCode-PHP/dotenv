@@ -198,17 +198,17 @@ The package requires kariricode/contract and kariricode/exception only. Consumer
 | Directory | Files | Purpose |
 |---|---:|---|
 | (root) | 2 | `Dotenv` façade, `env()` helper |
-| Cache/ | 2 | `PhpFileCache`, `CacheSnapshot` |
+| Core/Cache/ | 2 | `PhpFileCache`, `CacheSnapshot` |
 | Contract/ | 4 | Extension interfaces |
 | Core/ | 5 | Parser, value context, interpolation context, scanner, entry |
 | Enum/ | 2 | `LoadMode`, `ValueType` |
 | Exception/ | 10 | Marker interface, `EnvCode`, 8 exceptions |
 | Integration/ | 1 | `DotenvEnvironmentResolver` |
-| Processor/ | 4 | Built-in processors |
-| Schema/ | 1 | `.env.schema` parser |
-| Security/ | 4 | Encryptor, key pair, file cipher, result |
-| Type/ | 13 | Type system, 6 detectors, 6 casters |
-| Validation/ | 11 | Validator + 10 rules |
+| Core/Processor/ | 4 | Built-in processors |
+| Core/Schema/ | 1 | `.env.schema` parser |
+| Core/Security/ | 4 | Encryptor, key pair, file cipher, result |
+| Core/Type/ | 13 | Type system, 6 detectors, 6 casters |
+| Core/Validation/ | 11 | Validator + 10 rules |
 | ValueObject/ | 2 | Configuration, variable |
 | **Total src** | **61** | |
 

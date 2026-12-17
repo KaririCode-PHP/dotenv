@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv;
 
-use KaririCode\Dotenv\Cache\CacheSnapshot;
-use KaririCode\Dotenv\Cache\PhpFileCache;
+use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
+use KaririCode\Dotenv\Core\Cache\PhpFileCache;
 use KaririCode\Dotenv\Contract\TypeCaster;
 use KaririCode\Dotenv\Contract\TypeDetector;
 use KaririCode\Dotenv\Contract\VariableProcessor;
@@ -18,10 +18,10 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ImmutableException;
 use KaririCode\Dotenv\Exception\ValidationException;
-use KaririCode\Dotenv\Schema\SchemaParser;
-use KaririCode\Dotenv\Security\Encryptor;
-use KaririCode\Dotenv\Type\TypeSystem;
-use KaririCode\Dotenv\Validation\EnvironmentValidator;
+use KaririCode\Dotenv\Core\Schema\SchemaParser;
+use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Type\TypeSystem;
+use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
 
