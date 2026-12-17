@@ -225,7 +225,7 @@ FOO=bar#notacomment       # "bar#notacomment" (no preceding whitespace)
 
 | Condition | Exception |
 |---|---|
-| Invalid variable name | `ParseException::invalidVariableName()` |
+| Invalid variable name | `ParseException::variableNameInvalid()` (the name is never repeated) |
 | Unterminated double quote | `ParseException::unterminatedQuote()` |
 | Unterminated single quote | `ParseException::unterminatedQuote()` |
 

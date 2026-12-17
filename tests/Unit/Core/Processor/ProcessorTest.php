@@ -10,13 +10,15 @@ use KaririCode\Dotenv\Core\Processor\Base64DecodeProcessor;
 use KaririCode\Dotenv\Core\Processor\CsvToArrayProcessor;
 use KaririCode\Dotenv\Core\Processor\TrimProcessor;
 use KaririCode\Dotenv\Core\Processor\UrlNormalizerProcessor;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ProcessorTest extends TestCase
 {
     // ── CsvToArrayProcessor ──────────────────────────────────────────────
 
-    public function testCsvToArraySplitsCommaDelimited(): void
+    #[Test]
+    public function csvToArraySplitsCommaDelimited(): void
     {
         $processor = new CsvToArrayProcessor();
         $raw = '192.168.1.1, 10.0.0.1, 172.16.0.1';
@@ -27,7 +29,8 @@ final class ProcessorTest extends TestCase
         );
     }
 
-    public function testCsvToArrayReturnsEmptyForBlank(): void
+    #[Test]
+    public function csvToArrayReturnsEmptyForBlank(): void
     {
         $processor = new CsvToArrayProcessor();
 
@@ -35,7 +38,8 @@ final class ProcessorTest extends TestCase
         self::assertSame([], $processor->process('   ', '   '));
     }
 
-    public function testCsvToArrayWithCustomSeparator(): void
+    #[Test]
+    public function csvToArrayWithCustomSeparator(): void
     {
         $processor = new CsvToArrayProcessor(separator: '|');
         $raw = 'a|b|c';
@@ -48,7 +52,8 @@ final class ProcessorTest extends TestCase
 
     // ── Base64DecodeProcessor ────────────────────────────────────────────
 
-    public function testBase64DecodeProcessesValidInput(): void
+    #[Test]
+    public function base64DecodeProcessesValidInput(): void
     {
         $processor = new Base64DecodeProcessor();
         $encoded = base64_encode('secret-key');
@@ -56,7 +61,8 @@ final class ProcessorTest extends TestCase
         self::assertSame('secret-key', $processor->process($encoded, $encoded));
     }
 
-    public function testBase64DecodeThrowsOnInvalidInput(): void
+    #[Test]
+    public function base64DecodeThrowsOnInvalidInput(): void
     {
         $processor = new Base64DecodeProcessor();
 
@@ -68,7 +74,8 @@ final class ProcessorTest extends TestCase
 
     // ── TrimProcessor ────────────────────────────────────────────────────
 
-    public function testTrimRemovesWhitespace(): void
+    #[Test]
+    public function trimRemovesWhitespace(): void
     {
         $processor = new TrimProcessor();
         $raw = "  hello\t\n";
@@ -76,7 +83,8 @@ final class ProcessorTest extends TestCase
         self::assertSame('hello', $processor->process($raw, $raw));
     }
 
-    public function testTrimWithCustomCharacters(): void
+    #[Test]
+    public function trimWithCustomCharacters(): void
     {
         $processor = new TrimProcessor(characters: '/');
 
@@ -85,7 +93,8 @@ final class ProcessorTest extends TestCase
 
     // ── UrlNormalizerProcessor ───────────────────────────────────────────
 
-    public function testUrlNormalizerAddsTrailingSlash(): void
+    #[Test]
+    public function urlNormalizerAddsTrailingSlash(): void
     {
         $processor = new UrlNormalizerProcessor();
         $raw = 'https://api.example.com';
@@ -93,7 +102,8 @@ final class ProcessorTest extends TestCase
         self::assertSame('https://api.example.com/', $processor->process($raw, $raw));
     }
 
-    public function testUrlNormalizerPreservesExistingSlash(): void
+    #[Test]
+    public function urlNormalizerPreservesExistingSlash(): void
     {
         $processor = new UrlNormalizerProcessor();
         $raw = 'https://api.example.com/';
@@ -101,7 +111,8 @@ final class ProcessorTest extends TestCase
         self::assertSame('https://api.example.com/', $processor->process($raw, $raw));
     }
 
-    public function testUrlNormalizerRemovesDoubleSlash(): void
+    #[Test]
+    public function urlNormalizerRemovesDoubleSlash(): void
     {
         $processor = new UrlNormalizerProcessor();
         $raw = 'https://api.example.com//';
@@ -109,7 +120,8 @@ final class ProcessorTest extends TestCase
         self::assertSame('https://api.example.com/', $processor->process($raw, $raw));
     }
 
-    public function testCsvToArrayRejectsAnEmptySeparator(): void
+    #[Test]
+    public function csvToArrayRejectsAnEmptySeparator(): void
     {
         $this->expectException(ConfigurationException::class);
 

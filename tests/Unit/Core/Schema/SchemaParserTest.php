@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Schema;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Schema\SchemaParser;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class SchemaParserTest extends TestCase
@@ -20,7 +21,8 @@ final class SchemaParserTest extends TestCase
 
     // ── Parsing ──────────────────────────────────────────────────────────
 
-    public function testParsesBasicSchema(): void
+    #[Test]
+    public function parsesBasicSchema(): void
     {
         $content = <<<'SCHEMA'
             [DB_HOST]
@@ -47,7 +49,8 @@ final class SchemaParserTest extends TestCase
         self::assertSame('65535', $schema['DB_PORT']['max']);
     }
 
-    public function testSkipsCommentsAndEmptyLines(): void
+    #[Test]
+    public function skipsCommentsAndEmptyLines(): void
     {
         $content = <<<'SCHEMA'
             # This is a header comment
@@ -64,7 +67,8 @@ final class SchemaParserTest extends TestCase
         self::assertArrayHasKey('APP_ENV', $schema);
     }
 
-    public function testParsesAllowedValues(): void
+    #[Test]
+    public function parsesAllowedValues(): void
     {
         $content = <<<'SCHEMA'
             [APP_ENV]
@@ -76,7 +80,8 @@ final class SchemaParserTest extends TestCase
         self::assertSame('local, staging, production', $schema['APP_ENV']['allowed']);
     }
 
-    public function testParsesRegexDirective(): void
+    #[Test]
+    public function parsesRegexDirective(): void
     {
         $content = <<<'SCHEMA'
             [API_KEY]
@@ -90,7 +95,8 @@ final class SchemaParserTest extends TestCase
 
     // ── Validator Application ────────────────────────────────────────────
 
-    public function testApplyToValidatorPassesWithValidData(): void
+    #[Test]
+    public function applyToValidatorPassesWithValidData(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [DB_HOST]
@@ -116,7 +122,8 @@ final class SchemaParserTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testApplyToValidatorFailsOnMissingRequired(): void
+    #[Test]
+    public function applyToValidatorFailsOnMissingRequired(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [DB_HOST]
@@ -135,7 +142,8 @@ final class SchemaParserTest extends TestCase
         $validator->assert();
     }
 
-    public function testApplyToValidatorFailsOnInvalidType(): void
+    #[Test]
+    public function applyToValidatorFailsOnInvalidType(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [DB_PORT]
@@ -157,7 +165,8 @@ final class SchemaParserTest extends TestCase
         $validator->assert();
     }
 
-    public function testApplyToValidatorWithAllowedValues(): void
+    #[Test]
+    public function applyToValidatorWithAllowedValues(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [APP_ENV]
@@ -179,7 +188,8 @@ final class SchemaParserTest extends TestCase
         $validator->assert();
     }
 
-    public function testApplyToValidatorSkipsOptionalMissing(): void
+    #[Test]
+    public function applyToValidatorSkipsOptionalMissing(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [OPTIONAL_VAR]
@@ -197,7 +207,8 @@ final class SchemaParserTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testUnknownTypeThrows(): void
+    #[Test]
+    public function unknownTypeThrows(): void
     {
         $schema = $this->parser->parse(<<<'SCHEMA'
             [VAR]
@@ -209,7 +220,7 @@ final class SchemaParserTest extends TestCase
         );
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage("Unknown type 'uuid'");
+        $this->expectExceptionMessage('"VAR" has a type the schema does not know.');
 
         $this->parser->applyToValidator($schema, $validator);
     }

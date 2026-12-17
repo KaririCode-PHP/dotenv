@@ -153,13 +153,13 @@ final readonly class SchemaParser
     private function applyType(string $name, string $type, EnvironmentValidator $validator): void
     {
         match ($type) {
-            'integer' => $validator->isInteger($name),
-            'boolean' => $validator->isBoolean($name),
-            'numeric' => $validator->isNumeric($name),
+            'integer' => $validator->integer($name),
+            'boolean' => $validator->boolean($name),
+            'numeric' => $validator->numeric($name),
             'email' => $validator->email($name),
             'url' => $validator->url($name),
             'string' => null, // no rule beyond presence
-            default => throw ValidationException::schemaViolation("Unknown type '{$type}' for [{$name}]."),
+            default => throw ValidationException::unknownSchemaType($name),
         };
     }
 

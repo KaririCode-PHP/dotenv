@@ -1,0 +1,14 @@
+{
+    "schema_version": "1.0",
+    "php_version": "8.4.28",
+    "lanes": {
+        "dotenv-resolve/jit": {
+            "instructions": 368242,
+            "ratio": null
+        },
+        "dotenv-resolve/opcache": {
+            "instructions": 855647,
+            "ratio": null
+        }
+    }
+}

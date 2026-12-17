@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%202-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Loads .env files with type casting, encrypted values, a validation DSL, an OPcache-friendly cache and a CLI.
 
@@ -124,7 +125,7 @@ Expansion is a single pass: a substituted value is never expanded again, so `DSN
 // illustrative — $dotenv comes from your application or an earlier example
 $dotenv->validate()
     ->required('DB_HOST', 'DB_PORT', 'APP_ENV')
-    ->isInteger('DB_PORT')->between(1, 65535)
+    ->integer('DB_PORT')->between(1, 65535)
     ->allowedValues('APP_ENV', ['local', 'staging', 'production'])
     ->ifPresent('REDIS_HOST')->notEmpty()
     ->assert();                                  // one exception listing every failure
@@ -203,11 +204,11 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 2 |
 | Error codes | ENV 2700–2799 |
@@ -217,16 +218,17 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The quality gates of KaririCode Specification 4.6.0 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan
+composer perf-cachegrind  # the instructions of the resolver lane, where Valgrind is installed (ADR-012)
 ```
 
 ## Documentation
@@ -239,7 +241,8 @@ composer security    # validate, audit of both locks, secret scan
 - [SPEC-006: Schema Format (.env.schema)](docs/spec/SPEC-006-schema-format.md)
 - [SPEC-007: Variable Processors](docs/spec/SPEC-007-processors.md)
 - [SPEC-008: CLI Tooling](docs/spec/SPEC-008-cli.md)
-- [Architecture decision records](docs/adr) (11)
+- [Architecture decision records](docs/adr) (12)
+- [QD-V480-COMPLIANCE: kariricode/dotenv](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/dotenv](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE: kariricode/dotenv 4.5.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [Code Review Record — KaririCode\Dotenv 4.5.0](docs/CODE-REVIEW.md)

@@ -2,6 +2,59 @@
 
 All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [5.1.0] — 2026-12-17
+
+Conformance with KaririCode Specification 4.8.1 (ADR-012). Nothing a 5.0
+caller uses is removed.
+
+### Added
+
+- `EncryptionException::encryptionRefused()`,
+  `ValidationException::unknownSchemaType()`,
+  `ConfigurationException::environmentNameInvalid()`,
+  `optionValueNotAllowed()` and `invalidRegex()`, and
+  `ParseException::variableNameInvalid()`: one rule each, no text taken from
+  the caller and no rejected value in the message.
+- Typed failure data: `CacheException::$path`;
+  `ConfigurationException::$option`, `$allowed` and `$pattern`;
+  `ConversionException::$expected`; `EncryptionException::$opensslError`;
+  `FileNotFoundException::$path`; `ImmutableException::$variable`;
+  `ParseException::$lineNumber` and `$filePath`.
+- `EnvironmentValidator::integer()`, `boolean()` and `numeric()`.
+- Instruction lane `dotenv-resolve`, with its baseline in
+  `tools/quality/devkit-instructions.json` and `composer perf-cachegrind`
+  (§13.4).
+- `ExceptionShapeTest` and `TestNamesTest` in the conformance suite.
+
+### Changed
+
+- The parser, the schema, the regular-expression rule, the environment
+  name and the encryptor raise the new named constructors: no message
+  repeats a rejected name, type, pattern or value, nor OpenSSL's error
+  (E-047). Messages are not part of the compatibility promise (§32.3).
+- Two inline `@var` tags of `DotenvParser` that changed nothing go; the
+  three of `Dotenv` name the Psalm limitation they work around (E-077).
+- Tests carry `#[Test]` and no `test` prefix (§19.8); the PER-CS rule set
+  takes its canonical name, `@PER-CS3x0`.
+- CI runs KaririCode Devkit 1.9.0 from its release PHAR, checked by SHA-256;
+  `composer.json` declares Specification 4.8.1.
+
+### Deprecated
+
+- `EncryptionException::encryptionFailed()`,
+  `ValidationException::schemaViolation()`,
+  `ConfigurationException::invalidEnvironmentName()`, `invalidOption()` and
+  `invalidRegexPattern()`, and `ParseException::invalidVariableName()`: use
+  the named constructor that replaces each. All go in 6.0.0.
+- `EnvironmentValidator::isInteger()`, `isBoolean()` and `isNumeric()`,
+  whose names ask a question (§18, E-089): use `integer()`, `boolean()` and
+  `numeric()`. 6.0.0 removes them.
+- The public constructors of `CacheException`, `ConfigurationException`,
+  `ConversionException`, `EncryptionException`, `FileNotFoundException`,
+  `ImmutableException` and `ParseException`, inherited from their
+  `kariricode/exception` base: each class now declares it with
+  `@deprecated 5.1.0 Private in 6.0.0`.
+
 ## [5.0.0] — 2026-12-16
 
 The folders of `src/` follow the project structure of the KaririCode

@@ -34,7 +34,7 @@ Throws `ValidationException` listing all missing variables.
 // illustrative — $dotenv comes from your application or an earlier example
 $dotenv->validate()         // Returns EnvironmentValidator
     ->required(...)
-    ->isInteger(...)
+    ->integer(...)
     ->assert();             // Executes all rules, throws on failure
 ```
 
@@ -65,9 +65,9 @@ Rule methods apply their rule to the **current targets** (set by the most recent
 | Method | Rule Applied | Target Behavior |
 |---|---|---|
 | `notEmpty(string ...$names)` | `NotEmptyRule` | If `$names` given, sets new targets; otherwise uses current. |
-| `isInteger(string ...$names)` | `IsIntegerRule` | Same. |
-| `isBoolean(string ...$names)` | `IsBooleanRule` | Same. |
-| `isNumeric(string ...$names)` | `IsNumericRule` | Same. |
+| `integer(string ...$names)` | `IsIntegerRule` | Same; `isInteger()` is deprecated until 6.0.0. |
+| `boolean(string ...$names)` | `IsBooleanRule` | Same; `isBoolean()` is deprecated until 6.0.0. |
+| `numeric(string ...$names)` | `IsNumericRule` | Same; `isNumeric()` is deprecated until 6.0.0. |
 | `between(int\|float $min, int\|float $max)` | `BetweenRule` | Always uses current targets (chainable). |
 | `allowedValues(string $name, array $allowed)` | `AllowedValuesRule` | Sets target to `[$name]`. |
 | `matchesRegex(string $name, string $pattern)` | `MatchesRegexRule` | Sets target to `[$name]`. |
@@ -82,8 +82,8 @@ Methods that inherit current targets enable natural chains:
 
 ```php
 // illustrative — a fragment of a larger file
-->isInteger('DB_PORT')->between(1, 65535)
-// isInteger sets target to ['DB_PORT']
+->integer('DB_PORT')->between(1, 65535)
+// integer sets target to ['DB_PORT']
 // between inherits target ['DB_PORT']
 ```
 
@@ -164,7 +164,7 @@ preg_match($pattern, $value) === 1
 
 Message: `"{name} must match pattern {pattern}."`
 
-The pattern is compiled when the rule is created. An invalid pattern throws `ConfigurationException::invalidRegexPattern()` — "Invalid regular expression: {pattern}" — instead of emitting a PHP warning and failing every value.
+The pattern is compiled when the rule is created. An invalid pattern throws `ConfigurationException::invalidRegex()` — "Invalid regular expression: it is empty or does not compile.", with the pattern in `$pattern` — instead of emitting a PHP warning and failing every value.
 
 ### 4.8 UrlRule
 
@@ -236,7 +236,7 @@ final class ValidationException extends DotenvException
 {
     public static function missingRequired(array $missing): self;
     public static function batchErrors(array $errors): self;
-    public static function schemaViolation(string $message): self;
+    public static function unknownSchemaType(string $variable): self;
 
     /** @return list<string> All failure messages. */
     public function errors(): array;
@@ -259,4 +259,4 @@ new EnvironmentValidator(
 
 Resolution order inside `resolveRawValue()`: `$this->variables[$name]->rawValue` → `$_ENV[$name]` → `$_SERVER[$name]` → `null`.
 
-Validation operates on **raw string values**, not typed values. This ensures that `isInteger('DB_PORT')` validates the string `"5432"`, not the integer `5432`.
+Validation operates on **raw string values**, not typed values. This ensures that `integer('DB_PORT')` validates the string `"5432"`, not the integer `5432`.

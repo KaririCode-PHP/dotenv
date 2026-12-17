@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EncryptorTest extends TestCase
@@ -18,7 +19,8 @@ final class EncryptorTest extends TestCase
         $this->hexKey = bin2hex(random_bytes(32));
     }
 
-    public function testEncryptDecryptRoundTrip(): void
+    #[Test]
+    public function encryptDecryptRoundTrip(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $plaintext = 'super-secret-database-password';
@@ -29,7 +31,8 @@ final class EncryptorTest extends TestCase
         self::assertSame($plaintext, $decrypted);
     }
 
-    public function testEncryptedValueHasPrefix(): void
+    #[Test]
+    public function encryptedValueHasPrefix(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $encrypted = $encryptor->encrypt('test');
@@ -38,7 +41,8 @@ final class EncryptorTest extends TestCase
         self::assertStringStartsWith('encrypted:', $encrypted);
     }
 
-    public function testDecryptReturnsPlaintextIfNotEncrypted(): void
+    #[Test]
+    public function decryptReturnsPlaintextIfNotEncrypted(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $plaintext = 'just-a-regular-value';
@@ -46,14 +50,16 @@ final class EncryptorTest extends TestCase
         self::assertSame($plaintext, $encryptor->decrypt($plaintext));
     }
 
-    public function testIsEncryptedDetectsPrefix(): void
+    #[Test]
+    public function isEncryptedDetectsPrefix(): void
     {
         self::assertTrue(Encryptor::isEncrypted('encrypted:abc123'));
         self::assertFalse(Encryptor::isEncrypted('plain-value'));
         self::assertFalse(Encryptor::isEncrypted(''));
     }
 
-    public function testDifferentNoncesProduceDifferentCiphertexts(): void
+    #[Test]
+    public function differentNoncesProduceDifferentCiphertexts(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $plaintext = 'same-input';
@@ -68,7 +74,8 @@ final class EncryptorTest extends TestCase
         self::assertSame($plaintext, $encryptor->decrypt($enc2));
     }
 
-    public function testWrongKeyFailsDecryption(): void
+    #[Test]
+    public function wrongKeyFailsDecryption(): void
     {
         $encryptor1 = new Encryptor($this->hexKey);
         $encrypted = $encryptor1->encrypt('secret');
@@ -82,7 +89,8 @@ final class EncryptorTest extends TestCase
         $encryptor2->decrypt($encrypted);
     }
 
-    public function testCorruptedPayloadThrows(): void
+    #[Test]
+    public function corruptedPayloadThrows(): void
     {
         $encryptor = new Encryptor($this->hexKey);
 
@@ -91,7 +99,8 @@ final class EncryptorTest extends TestCase
         $encryptor->decrypt('encrypted:' . base64_encode('short'));
     }
 
-    public function testInvalidKeyLengthThrows(): void
+    #[Test]
+    public function invalidKeyLengthThrows(): void
     {
         $this->expectException(ConfigurationException::class);
         $this->expectExceptionMessage('256-bit');
@@ -99,7 +108,8 @@ final class EncryptorTest extends TestCase
         new Encryptor('too-short');
     }
 
-    public function testAcceptsRawBinaryKey(): void
+    #[Test]
+    public function acceptsRawBinaryKey(): void
     {
         $rawKey = random_bytes(32);
         $encryptor = new Encryptor($rawKey);
@@ -108,7 +118,8 @@ final class EncryptorTest extends TestCase
         self::assertSame('binary-key-test', $encryptor->decrypt($encrypted));
     }
 
-    public function testEncryptsEmptyString(): void
+    #[Test]
+    public function encryptsEmptyString(): void
     {
         $encryptor = new Encryptor($this->hexKey);
 
@@ -116,7 +127,8 @@ final class EncryptorTest extends TestCase
         self::assertSame('', $encryptor->decrypt($encrypted));
     }
 
-    public function testEncryptsUnicode(): void
+    #[Test]
+    public function encryptsUnicode(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $plaintext = 'Régua de cobrança — ICP-Brasil 🇧🇷';
@@ -125,7 +137,8 @@ final class EncryptorTest extends TestCase
         self::assertSame($plaintext, $encryptor->decrypt($encrypted));
     }
 
-    public function testEncryptsLargePayload(): void
+    #[Test]
+    public function encryptsLargePayload(): void
     {
         $encryptor = new Encryptor($this->hexKey);
         $plaintext = str_repeat('A', 10_000);

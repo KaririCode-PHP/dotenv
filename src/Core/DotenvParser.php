@@ -68,7 +68,6 @@ final readonly class DotenvParser
         bool $strictNames = false,
         InterpolationContext $context = new InterpolationContext(),
     ): array {
-        /** @var array<string, string> $variables */
         $variables = [];
         $lines = $this->normalizeLines($content);
         $escapedDollar = $this->escapedDollarToken($content);
@@ -78,7 +77,6 @@ final readonly class DotenvParser
             filePath: $filePath,
             escapedDollar: $escapedDollar,
             expander: function (string $value) use (&$variables, $context, $escapedDollar): string {
-                /** @var array<string, string> $variables */
                 $expanded = $this->expandReferences(value: $value, variables: $variables, context: $context);
 
                 return str_replace(search: $escapedDollar, replace: '$', subject: $expanded);
@@ -119,7 +117,7 @@ final readonly class DotenvParser
             $namePattern = $strictNames ? self::STRICT_NAME_PATTERN : self::VARIABLE_NAME_PATTERN;
 
             if (preg_match($namePattern, $name) !== 1) {
-                throw ParseException::invalidVariableName(name: $name, lineNumber: $lineNumber, filePath: $filePath, strict: $strictNames);
+                throw ParseException::variableNameInvalid(lineNumber: $lineNumber, filePath: $filePath, strict: $strictNames);
             }
 
             [$parsedValue, $consumed] = $this->parseValue(rawValue: $rawValue, currentLine: $lineNumber, values: $values);

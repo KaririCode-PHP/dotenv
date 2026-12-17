@@ -11,6 +11,7 @@ use KaririCode\Dotenv\Exception\ConversionException;
 use KaririCode\Dotenv\Core\Type\Caster\ArrayCaster;
 use KaririCode\Dotenv\Core\Type\Caster\JsonCaster;
 use KaririCode\Dotenv\Core\Type\TypeSystem;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class TypeSystemTest extends TestCase
@@ -24,20 +25,23 @@ final class TypeSystemTest extends TestCase
 
     // ── Null Detection ───────────────────────────────────────────────────
 
-    public function testDetectsNull(): void
+    #[Test]
+    public function detectsNull(): void
     {
         self::assertSame(ValueType::Null, $this->typeSystem->detect('null'));
         self::assertSame(ValueType::Null, $this->typeSystem->detect('NULL'));
         self::assertSame(ValueType::Null, $this->typeSystem->detect('(null)'));
     }
 
-    public function testEmptyStringIsNotNull(): void
+    #[Test]
+    public function emptyStringIsNotNull(): void
     {
         self::assertSame(ValueType::String, $this->typeSystem->detect(''));
         self::assertSame('', $this->typeSystem->resolve(''));
     }
 
-    public function testCastsNull(): void
+    #[Test]
+    public function castsNull(): void
     {
         self::assertNull($this->typeSystem->resolve('null'));
         self::assertNull($this->typeSystem->resolve('NULL'));
@@ -46,7 +50,8 @@ final class TypeSystemTest extends TestCase
 
     // ── Boolean Detection ────────────────────────────────────────────────
 
-    public function testDetectsBoolean(): void
+    #[Test]
+    public function detectsBoolean(): void
     {
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('true'));
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('false'));
@@ -58,7 +63,8 @@ final class TypeSystemTest extends TestCase
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('off'));
     }
 
-    public function testDetectsBooleanMixedCase(): void
+    #[Test]
+    public function detectsBooleanMixedCase(): void
     {
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('True'));
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('False'));
@@ -68,7 +74,8 @@ final class TypeSystemTest extends TestCase
         self::assertSame(ValueType::Boolean, $this->typeSystem->detect('Off'));
     }
 
-    public function testCastsBooleanTrue(): void
+    #[Test]
+    public function castsBooleanTrue(): void
     {
         self::assertTrue($this->typeSystem->resolve('true'));
         self::assertTrue($this->typeSystem->resolve('TRUE'));
@@ -77,7 +84,8 @@ final class TypeSystemTest extends TestCase
         self::assertTrue($this->typeSystem->resolve('(true)'));
     }
 
-    public function testCastsBooleanFalse(): void
+    #[Test]
+    public function castsBooleanFalse(): void
     {
         self::assertFalse($this->typeSystem->resolve('false'));
         self::assertFalse($this->typeSystem->resolve('FALSE'));
@@ -87,7 +95,8 @@ final class TypeSystemTest extends TestCase
 
     // ── Integer Detection ────────────────────────────────────────────────
 
-    public function testDetectsInteger(): void
+    #[Test]
+    public function detectsInteger(): void
     {
         self::assertSame(ValueType::Integer, $this->typeSystem->detect('42'));
         self::assertSame(ValueType::Integer, $this->typeSystem->detect('0'));
@@ -95,7 +104,8 @@ final class TypeSystemTest extends TestCase
         self::assertSame(ValueType::Integer, $this->typeSystem->detect('+99'));
     }
 
-    public function testCastsInteger(): void
+    #[Test]
+    public function castsInteger(): void
     {
         self::assertSame(42, $this->typeSystem->resolve('42'));
         self::assertSame(0, $this->typeSystem->resolve('0'));
@@ -104,7 +114,8 @@ final class TypeSystemTest extends TestCase
 
     // ── Float Detection ──────────────────────────────────────────────────
 
-    public function testDetectsFloat(): void
+    #[Test]
+    public function detectsFloat(): void
     {
         self::assertSame(ValueType::Float, $this->typeSystem->detect('3.14'));
         self::assertSame(ValueType::Float, $this->typeSystem->detect('-0.5'));
@@ -112,7 +123,8 @@ final class TypeSystemTest extends TestCase
         self::assertSame(ValueType::Float, $this->typeSystem->detect('2.5E-3'));
     }
 
-    public function testCastsFloat(): void
+    #[Test]
+    public function castsFloat(): void
     {
         self::assertSame(3.14, $this->typeSystem->resolve('3.14'));
         self::assertSame(-0.5, $this->typeSystem->resolve('-0.5'));
@@ -120,13 +132,15 @@ final class TypeSystemTest extends TestCase
 
     // ── JSON Detection ───────────────────────────────────────────────────
 
-    public function testDetectsJson(): void
+    #[Test]
+    public function detectsJson(): void
     {
         self::assertSame(ValueType::Json, $this->typeSystem->detect('{"key": "value"}'));
         self::assertSame(ValueType::Json, $this->typeSystem->detect('{"nested": {"a": 1}}'));
     }
 
-    public function testCastsJson(): void
+    #[Test]
+    public function castsJson(): void
     {
         $result = $this->typeSystem->resolve('{"key": "value", "num": 42}');
 
@@ -135,20 +149,23 @@ final class TypeSystemTest extends TestCase
         self::assertSame(42, $result['num']);
     }
 
-    public function testInvalidJsonNotDetected(): void
+    #[Test]
+    public function invalidJsonNotDetected(): void
     {
         self::assertSame(ValueType::String, $this->typeSystem->detect('{invalid json}'));
     }
 
     // ── Array Detection ──────────────────────────────────────────────────
 
-    public function testDetectsArray(): void
+    #[Test]
+    public function detectsArray(): void
     {
         self::assertSame(ValueType::Array, $this->typeSystem->detect('["a", "b", "c"]'));
         self::assertSame(ValueType::Array, $this->typeSystem->detect('[1, 2, 3]'));
     }
 
-    public function testCastsArray(): void
+    #[Test]
+    public function castsArray(): void
     {
         $result = $this->typeSystem->resolve('["item1", "item2"]');
 
@@ -158,21 +175,24 @@ final class TypeSystemTest extends TestCase
 
     // ── String Fallback ──────────────────────────────────────────────────
 
-    public function testFallsBackToString(): void
+    #[Test]
+    public function fallsBackToString(): void
     {
         self::assertSame(ValueType::String, $this->typeSystem->detect('hello world'));
         self::assertSame(ValueType::String, $this->typeSystem->detect('/usr/local/bin'));
         self::assertSame(ValueType::String, $this->typeSystem->detect('https://kariricode.org'));
     }
 
-    public function testStringValuesReturnedAsIs(): void
+    #[Test]
+    public function stringValuesReturnedAsIs(): void
     {
         self::assertSame('hello world', $this->typeSystem->resolve('hello world'));
     }
 
     // ── Custom Detector/Caster ───────────────────────────────────────────
 
-    public function testCustomDetectorIsRespected(): void
+    #[Test]
+    public function customDetectorIsRespected(): void
     {
         $customDetector = new class implements TypeDetector {
             public function priority(): int
@@ -192,7 +212,8 @@ final class TypeSystemTest extends TestCase
         self::assertSame(ValueType::String, $this->typeSystem->detect('CUSTOM:42'));
     }
 
-    public function testCustomCasterOverridesDefault(): void
+    #[Test]
+    public function customCasterOverridesDefault(): void
     {
         $customCaster = new class implements TypeCaster {
             public function cast(string $value): int
@@ -208,21 +229,24 @@ final class TypeSystemTest extends TestCase
 
     // ── Casters Called Directly ──────────────────────────────────────────
 
-    public function testArrayCasterRejectsJsonObjects(): void
+    #[Test]
+    public function arrayCasterRejectsJsonObjects(): void
     {
         $this->expectException(ConversionException::class);
 
         new ArrayCaster()->cast('{"a": 1}');
     }
 
-    public function testJsonCasterRejectsScalarJson(): void
+    #[Test]
+    public function jsonCasterRejectsScalarJson(): void
     {
         $this->expectException(ConversionException::class);
 
         new JsonCaster()->cast('"just a string"');
     }
 
-    public function testMalformedJsonStillFailsFast(): void
+    #[Test]
+    public function malformedJsonStillFailsFast(): void
     {
         $this->expectException(\JsonException::class);
 

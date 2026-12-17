@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Dotenv\Exception;
 
 use KaririCode\Exception\RuntimeException as RuntimeBase;
+use KaririCode\Exception\ErrorCode;
 
 // ── Exception: EncryptionException ───────────────────────────────────
 // An encryption or decryption that did not complete (2750–2759).
@@ -19,6 +20,8 @@ use KaririCode\Exception\RuntimeException as RuntimeBase;
  *
  * Preconditions: built only through its named constructors; the reason
  * of `encryptionFailed()` is OpenSSL's error string.
+ * OpenSSL's error is typed data, `$opensslError`, never part of a message
+ * (Specification 4.8.1 §8.4; ADR-012).
  *
  * Thread-safety: immutable once built.
  *
@@ -32,7 +35,7 @@ use KaririCode\Exception\RuntimeException as RuntimeBase;
  *         $tampered = $e->errorCode === EnvCode::DecryptionFailed;
  *     }
  *
- * References: ADR-004, SPEC-004, ADR-010; Spec V4.3.3 §8.4 (Runtime
+ * References: ADR-004, SPEC-004, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Runtime
  * family). ARFA 1.3 P5: coded failures.
  *
  * @see https://github.com/KaririCode-PHP/exception/blob/main/README.md
@@ -41,9 +44,23 @@ use KaririCode\Exception\RuntimeException as RuntimeBase;
  */
 final class EncryptionException extends RuntimeBase implements DotenvException
 {
-    public static function encryptionFailed(string $reason): self
+    /** OpenSSL's own error, for the operator; never part of the message. */
+    public private(set) ?string $opensslError = null;
+
+    /**
+     * @deprecated 5.1.0 Private in 6.0.0: build it through its named constructors (Specification 4.8.1 §8.4; ADR-012).
+     */
+    public function __construct(ErrorCode $errorCode, string $message, ?\Throwable $previous = null)
     {
-        return new self(EnvCode::EncryptionFailed, "Encryption failed: {$reason}");
+        parent::__construct(errorCode: $errorCode, message: $message, previous: $previous);
+    }
+
+    public static function encryptionRefused(?string $opensslError): self
+    {
+        $refused = new self(EnvCode::EncryptionFailed, 'Encryption failed: OpenSSL could not encrypt the value.');
+        $refused->opensslError = $opensslError;
+
+        return $refused;
     }
 
     public static function malformedPayload(): self
@@ -54,5 +71,13 @@ final class EncryptionException extends RuntimeBase implements DotenvException
     public static function decryptionFailed(): self
     {
         return new self(EnvCode::DecryptionFailed, 'Decryption failed — wrong key or corrupted payload.');
+    }
+
+    /**
+     * @deprecated 5.1.0 Removed in 6.0.0: use encryptionRefused(), which keeps OpenSSL's error out of the message (Specification 4.8.1 §8.4; ADR-012).
+     */
+    public static function encryptionFailed(string $reason): self
+    {
+        return new self(EnvCode::EncryptionFailed, "Encryption failed: {$reason}");
     }
 }

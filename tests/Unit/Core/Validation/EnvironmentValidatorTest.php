@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Validation;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class EnvironmentValidatorTest extends TestCase
@@ -21,14 +22,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Required ─────────────────────────────────────────────────────────
 
-    public function testRequiredPassesWhenPresent(): void
+    #[Test]
+    public function requiredPassesWhenPresent(): void
     {
         $v = $this->makeValidator(['DB_HOST' => 'localhost']);
         $v->required('DB_HOST')->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testRequiredFailsWhenMissing(): void
+    #[Test]
+    public function requiredFailsWhenMissing(): void
     {
         $v = $this->makeValidator([]);
 
@@ -38,7 +41,8 @@ final class EnvironmentValidatorTest extends TestCase
         $v->required('DB_HOST')->assert();
     }
 
-    public function testMultipleRequiredReportsAll(): void
+    #[Test]
+    public function multipleRequiredReportsAll(): void
     {
         $v = $this->makeValidator(['DB_HOST' => 'localhost']);
 
@@ -54,14 +58,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── NotEmpty ─────────────────────────────────────────────────────────
 
-    public function testNotEmptyPasses(): void
+    #[Test]
+    public function notEmptyPasses(): void
     {
         $v = $this->makeValidator(['DB_HOST' => 'localhost']);
         $v->required('DB_HOST')->notEmpty()->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testNotEmptyFails(): void
+    #[Test]
+    public function notEmptyFails(): void
     {
         $v = $this->makeValidator(['DB_HOST' => '   ']);
 
@@ -72,14 +78,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── IsInteger ────────────────────────────────────────────────────────
 
-    public function testIsIntegerPasses(): void
+    #[Test]
+    public function isIntegerPasses(): void
     {
         $v = $this->makeValidator(['DB_PORT' => '5432']);
         $v->required('DB_PORT')->isInteger()->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testIsIntegerFailsOnFloat(): void
+    #[Test]
+    public function isIntegerFailsOnFloat(): void
     {
         $v = $this->makeValidator(['DB_PORT' => '54.32']);
 
@@ -89,7 +97,8 @@ final class EnvironmentValidatorTest extends TestCase
         $v->required('DB_PORT')->isInteger()->assert();
     }
 
-    public function testIsIntegerAcceptsSignedNumbers(): void
+    #[Test]
+    public function isIntegerAcceptsSignedNumbers(): void
     {
         $v = $this->makeValidator(['OFFSET' => '-10']);
         $v->required('OFFSET')->isInteger()->assert();
@@ -98,14 +107,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Between ──────────────────────────────────────────────────────────
 
-    public function testBetweenPasses(): void
+    #[Test]
+    public function betweenPasses(): void
     {
         $v = $this->makeValidator(['PORT' => '8080']);
         $v->required('PORT')->isInteger()->between(1, 65535)->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testBetweenFailsBelowMin(): void
+    #[Test]
+    public function betweenFailsBelowMin(): void
     {
         $v = $this->makeValidator(['PORT' => '0']);
 
@@ -115,7 +126,8 @@ final class EnvironmentValidatorTest extends TestCase
         $v->required('PORT')->isInteger()->between(1, 65535)->assert();
     }
 
-    public function testBetweenFailsAboveMax(): void
+    #[Test]
+    public function betweenFailsAboveMax(): void
     {
         $v = $this->makeValidator(['PORT' => '70000']);
 
@@ -126,7 +138,8 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── IsBoolean ────────────────────────────────────────────────────────
 
-    public function testIsBooleanPassesForAllVariants(): void
+    #[Test]
+    public function isBooleanPassesForAllVariants(): void
     {
         foreach (['true', 'false', '1', '0', 'yes', 'no', 'on', 'off', 'TRUE', 'False'] as $val) {
             $v = $this->makeValidator(['DEBUG' => $val]);
@@ -136,7 +149,8 @@ final class EnvironmentValidatorTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testIsBooleanFails(): void
+    #[Test]
+    public function isBooleanFails(): void
     {
         $v = $this->makeValidator(['DEBUG' => 'maybe']);
 
@@ -148,14 +162,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── AllowedValues ────────────────────────────────────────────────────
 
-    public function testAllowedValuesPasses(): void
+    #[Test]
+    public function allowedValuesPasses(): void
     {
         $v = $this->makeValidator(['ENV' => 'production']);
         $v->allowedValues('ENV', ['local', 'staging', 'production'])->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testAllowedValuesFails(): void
+    #[Test]
+    public function allowedValuesFails(): void
     {
         $v = $this->makeValidator(['ENV' => 'invalid']);
 
@@ -167,14 +183,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── MatchesRegex ─────────────────────────────────────────────────────
 
-    public function testMatchesRegexPasses(): void
+    #[Test]
+    public function matchesRegexPasses(): void
     {
         $v = $this->makeValidator(['KEY' => 'abcdef0123456789abcdef0123456789']);
         $v->matchesRegex('KEY', '/\A[a-f0-9]{32}\z/')->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testMatchesRegexFails(): void
+    #[Test]
+    public function matchesRegexFails(): void
     {
         $v = $this->makeValidator(['KEY' => 'short']);
 
@@ -186,14 +204,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── URL ──────────────────────────────────────────────────────────────
 
-    public function testUrlPasses(): void
+    #[Test]
+    public function urlPasses(): void
     {
         $v = $this->makeValidator(['APP_URL' => 'https://example.com']);
         $v->url('APP_URL')->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testUrlFails(): void
+    #[Test]
+    public function urlFails(): void
     {
         $v = $this->makeValidator(['APP_URL' => 'not-a-url']);
 
@@ -205,14 +225,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Email ────────────────────────────────────────────────────────────
 
-    public function testEmailPasses(): void
+    #[Test]
+    public function emailPasses(): void
     {
         $v = $this->makeValidator(['ADMIN' => 'admin@example.com']);
         $v->email('ADMIN')->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testEmailFails(): void
+    #[Test]
+    public function emailFails(): void
     {
         $v = $this->makeValidator(['ADMIN' => 'not-an-email']);
 
@@ -224,14 +246,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Custom ───────────────────────────────────────────────────────────
 
-    public function testCustomCallbackPasses(): void
+    #[Test]
+    public function customCallbackPasses(): void
     {
         $v = $this->makeValidator(['DSN' => 'pgsql:host=localhost']);
         $v->custom('DSN', fn(string $v): bool => str_starts_with($v, 'pgsql:'))->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testCustomCallbackFails(): void
+    #[Test]
+    public function customCallbackFails(): void
     {
         $v = $this->makeValidator(['DSN' => 'mysql:host=localhost']);
 
@@ -242,14 +266,16 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── IfPresent (conditional) ──────────────────────────────────────────
 
-    public function testIfPresentSkipsMissingVariable(): void
+    #[Test]
+    public function ifPresentSkipsMissingVariable(): void
     {
         $v = $this->makeValidator([]);
         $v->ifPresent('REDIS_HOST')->notEmpty()->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testIfPresentValidatesWhenPresent(): void
+    #[Test]
+    public function ifPresentValidatesWhenPresent(): void
     {
         $v = $this->makeValidator(['REDIS_HOST' => '']);
 
@@ -260,7 +286,8 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Batch Errors ─────────────────────────────────────────────────────
 
-    public function testBatchCollectsAllErrors(): void
+    #[Test]
+    public function batchCollectsAllErrors(): void
     {
         $v = $this->makeValidator([
             'PORT' => 'abc',
@@ -281,7 +308,8 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── IsNumeric ────────────────────────────────────────────────────────
 
-    public function testIsNumericPasses(): void
+    #[Test]
+    public function isNumericPasses(): void
     {
         foreach (['42', '3.14', '-0.5', '1e10'] as $val) {
             $v = $this->makeValidator(['N' => $val]);
@@ -291,7 +319,8 @@ final class EnvironmentValidatorTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
-    public function testIsNumericFails(): void
+    #[Test]
+    public function isNumericFails(): void
     {
         $v = $this->makeValidator(['N' => 'abc']);
 
@@ -302,7 +331,8 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Regression ───────────────────────────────────────────────────────
 
-    public function testInvalidRegexIsAConfigurationErrorNotAWarning(): void
+    #[Test]
+    public function invalidRegexIsAConfigurationErrorNotAWarning(): void
     {
         $validator = new EnvironmentValidator(static fn(string $name): string => 'value');
 
@@ -311,7 +341,8 @@ final class EnvironmentValidatorTest extends TestCase
         $validator->matchesRegex('API_KEY', '/unterminated');
     }
 
-    public function testErrorsAreAvailableForEveryValidationFailureKind(): void
+    #[Test]
+    public function errorsAreAvailableForEveryValidationFailureKind(): void
     {
         self::assertSame(
             ['A is required but not defined.', 'B is required but not defined.'],
