@@ -204,7 +204,7 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The quality record of the prior released revision is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -222,7 +222,7 @@ The 53 public types tagged `@api` are covered: within 5.x, a release does not re
 
 ## Development
 
-The quality gates of KaririCode Specification 4.8.1 run through [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The current engineering target is Specification 4.10.1; the declared 4.8.1 conformance is unchanged and the new target does not establish admission. Its quality gates run through the signed and admitted 1.14.0 release of [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/

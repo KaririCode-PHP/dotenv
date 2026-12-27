@@ -2,6 +2,16 @@
 
 All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Adopt the signed and admitted DevKit 1.14.0 and first-party E-099
+  cognitive complexity checks, preserving the existing method limit and
+  analysis scope for source, CLI and tests.
+- Verify DevKit tag and artifact provenance in CI. Remove the abandoned
+  cognitive complexity engineering dependency.
+
 ## [5.1.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1 (ADR-012). Nothing a 5.0
