@@ -64,4 +64,4 @@ An isolated Composer resolution with Exception 3.0.0 and Contract 2.17.3 passed 
 
 Reproduce in a disposable checkout with `composer update kariricode/exception:3.0.0 kariricode/contract:2.17.3 -W` followed by `kcode test`.
 
-This check does not establish release admission or change the declared conformance level.
+This check does not change the declared conformance level.
