@@ -8,8 +8,9 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 
 /**
- * Splits a separated value into a list of trimmed strings, dropping
- * empty items, so `HOSTS=a, b,,c` reads as `['a', 'b', 'c']`.
+ * Splits a separated value into a list of trimmed strings, so `HOSTS=a, b,,c`
+ * reads as `['a', 'b', '', 'c']`: an empty item is kept, and a blank value is an
+ * empty list.
  *
  * Preconditions: the separator is a non-empty string.
  *

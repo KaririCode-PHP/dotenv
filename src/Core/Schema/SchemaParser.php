@@ -37,7 +37,8 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  * - `required = true|false`
  * - `type = string|integer|boolean|numeric|email|url`
  * - `notEmpty = true`
- * - `min = N` / `max = N` (numeric range, requires type=integer or type=numeric)
+ * - `min = N` and `max = N` (closed numeric range; with only one of the two, no
+ *   range is checked)
  * - `allowed = val1, val2, val3`
  * - `regex = /pattern/`
  * - `default = value` (informational — actual default injection is out of scope)

@@ -26,7 +26,8 @@ use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
 
 /**
- * Production-grade .env file loader for the KaririCode Framework.
+ * Gives an application its configuration from .env files as typed values, so a
+ * missing or wrong setting is found at start-up and not in a request.
  *
  * Combines auto type casting, native AES-256-GCM encryption,
  * OPcache-friendly caching, fluent validation DSL, environment-aware

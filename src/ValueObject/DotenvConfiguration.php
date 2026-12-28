@@ -7,7 +7,9 @@ namespace KaririCode\Dotenv\ValueObject;
 use KaririCode\Dotenv\Enum\LoadMode;
 
 /**
- * Immutable configuration for the Dotenv loader.
+ * Says how a Dotenv instance treats the environment files of a project: which
+ * value wins when the process already has one, what is decrypted, cached or left
+ * out, and where the values are copied.
  *
  * Controls parsing strictness, load mode, type casting behavior,
  * environment population targets, encryption, caching, and access filtering.

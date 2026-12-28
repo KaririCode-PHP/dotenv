@@ -104,7 +104,8 @@ JSON or PHP files, use
 - **Allow and deny lists.** Name patterns decide which variables of a file are
   loaded. [Processors and filtering](#processors-and-filtering)
 - **Inspection.** `variables()` and `debug()` give the source file, the type and
-  whether a value was overridden or encrypted.
+  whether a value was overridden or encrypted. A value read from the production
+  cache has `cache` as its source.
   [SPEC-001](docs/spec/SPEC-001-dotenv-component.md)
 - **Command line.** Nine commands to inspect, validate, encrypt, decrypt, cache,
   compare and document environment files. [CLI](#cli)

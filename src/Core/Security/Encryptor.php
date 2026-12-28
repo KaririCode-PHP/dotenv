@@ -8,7 +8,8 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 
 /**
- * AES-256-GCM encryption for individual .env values.
+ * Keeps one .env value secret in a file that can be committed: only a holder of
+ * the key can read it, and an altered payload is refused (AES-256-GCM).
  *
  * Wire format: `encrypted:` + base64(nonce[12] ‖ ciphertext[n] ‖ tag[16]).
  * A fresh random nonce is generated for every encryption, so encrypting

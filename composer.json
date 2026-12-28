@@ -1,6 +1,6 @@
 {
     "name": "kariricode/dotenv",
-    "description": "Production-grade PHP dotenv with type casting, AES-256-GCM encrypted values, an OPcache-friendly cache, a validation DSL, environment-aware loading and a CLI, for PHP 8.4+, ARFA 1.3.",
+    "description": "PHP dotenv with type casting, AES-256-GCM encrypted values, an OPcache-friendly cache, a validation DSL, environment-aware loading and a CLI, for PHP 8.4+, ARFA 1.3.",
     "type": "library",
     "license": "MIT",
     "keywords": [
