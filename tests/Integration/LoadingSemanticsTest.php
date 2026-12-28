@@ -116,6 +116,33 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertFalse($dotenv->debug()['FROM_FIRST']['encrypted'], 'the file does not store it encrypted');
     }
 
+    #[Group('fail-closed')]
+    #[Test]
+    public function aProcessValueCountsAsEncryptedWhenAFileStoresItsNameSo(): void
+    {
+        $_ENV['KC_LOCKED'] = $_ENV['KC_HELD'] = 'from the process';
+        $_ENV['KC_OPEN'] = 'public';
+        $stored = new Encryptor(KeyPair::generate()->privateKey)->encrypt('s3cr3t');
+        $this->createEnvFile('.env', implode("\n", [
+            'BEFORE=${KC_LOCKED}',
+            "KC_LOCKED=\"{$stored}\"",
+            'KC_HELD=${KC_LOCKED}',
+            'KC_OPEN=file',
+            'THROUGH_HELD=${KC_HELD}',
+            'PLAIN=y',
+            'SHOWN=${KC_OPEN}',
+            'MIXED="${BEFORE} ${SHOWN} ${PLAIN}"',
+        ]));
+        $this->createEnvFile('.env.local', "LATER=\"\${BEFORE} \${SHOWN} \${PLAIN}\"\nLATER_SHOWN=\"\${SHOWN} \${PLAIN}\"");
+
+        $dotenv = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::SkipExisting));
+        $dotenv->bootEnv();
+
+        $exposed = array_filter(array_keys($dotenv->variables()), $dotenv->exposesEncryptedValue(...));
+        self::assertEqualsCanonicalizing(['BEFORE', 'THROUGH_HELD', 'MIXED', 'LATER'], $exposed);
+        self::assertEqualsCanonicalizing(['PLAIN', 'SHOWN', 'LATER_SHOWN'], array_diff(array_keys($dotenv->variables()), $exposed));
+    }
+
     #[Test]
     public function plainValuesFromTheCacheAreNotTakenForEncryptedOnes(): void
     {
