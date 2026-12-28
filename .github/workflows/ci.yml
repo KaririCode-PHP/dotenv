@@ -1,5 +1,5 @@
 # Quality gates of the KaririCode Specification 4.8 (§13.3, §29.1) and the
-# supply chain of §32, through KaririCode Devkit 1.14.0 with the root configs (ADR-009). Actions are pinned by
+# supply chain of §32, through KaririCode Devkit 1.14.2 with the root configs (ADR-009). Actions are pinned by
 # commit SHA, with the release each pin resolves to in a comment; kcode is
 # pinned by signed tag, admitted source, attestation bundle and SHA-256, and devkit.lock pins the tools it installs.
 name: CI
@@ -18,13 +18,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  KCODE_TAG_OBJECT: d5618dc57f7afdf3ea4bc3701dbd3c6c631fadd4
-  KCODE_SOURCE_COMMIT: 8ab8b17bcc5dc1743bbe0b530f7453cef08c33a6
-  KCODE_BUNDLE_SHA256: e4e684418a8dfd8ddbbff4ec88e6ef9b8c951392970d0c93b2aa436fc434cf1e
+  KCODE_TAG_OBJECT: e263402bd0b71fa58c56edd997f42040df0f9684
+  KCODE_SOURCE_COMMIT: f706850ad8d49c9544a63e6542d8359c57947083
+  KCODE_BUNDLE_SHA256: 07d08d54822435e46479301b2878755063903326c002cd3bc253e09f993a4b51
   GH_CLI_VERSION: '2.108.0'
   GH_CLI_SHA256: '09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e'
-  KCODE_VERSION: 1.14.0
-  KCODE_SHA256: 02abb14ae870e1a0c11c337f031057e48ac8541bba5bc97f5600d2f0f260e86b
+  KCODE_VERSION: 1.14.2
+  KCODE_SHA256: e327eee05cedd853e5a043468ea4ba194b322067cb03e8df3648e28e92eba637
 
 jobs:
   gates:

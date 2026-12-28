@@ -6,7 +6,9 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ### Changed
 
-- Adopt the signed and admitted DevKit 1.14.0 and first-party E-099
+- Allow kariricode/exception 3.x alongside the supported 2.x versions.
+
+- Adopt the signed and admitted DevKit 1.14.2 and first-party E-099
   cognitive complexity checks, preserving the existing method limit and
   analysis scope for source, CLI and tests.
 - Verify DevKit tag and artifact provenance in CI. Remove the abandoned
@@ -145,7 +147,7 @@ Specification V4.3.3, summarised first. Coming from 2.0.0, read both.
   `errors()` still lists them one by one.
 - The CLI prints exceptions with their code: `✗ [ENV_2752] Decryption
   failed — wrong key or corrupted payload.`
-- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.3
+- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.3 || ^3.0
   (ADR-001 amended); `composer.lock` is committed; the tools left
   `require-dev`; `extra.kariricode` declares ARFA 1.3, ASVS 5.0 level 2,
   Spec 4.3.3 and the error-code range.

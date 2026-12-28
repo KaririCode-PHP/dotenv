@@ -44,7 +44,7 @@ Automatic casting of `true`/`42`/`3.14`/`null`/JSON values; three load modes for
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3 || ^3.0
 
 ## Installation
 
@@ -222,7 +222,7 @@ The 53 public types tagged `@api` are covered: within 5.x, a release does not re
 
 ## Development
 
-The current engineering target is Specification 4.10.1; the declared 4.8.1 conformance is unchanged and the new target does not establish admission. Its quality gates run through the signed and admitted 1.14.0 release of [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The current engineering target is Specification 4.10.3; the declared 4.8.1 conformance is unchanged and the new target does not establish admission. Its quality gates run through the signed and admitted 1.14.2 release of [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
