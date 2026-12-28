@@ -19,8 +19,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   its own section. Its rules went to the section above and replaced the real
   ones, so a wrong value could pass. Rules that were never applied now are.
 - `NAME= # text` is an empty value with a comment, as SPEC-002 §7 says. It loaded
-  `# text`, so a secret left empty passed `required` and `notEmpty`. Quote a
-  value that starts with a space and `#`.
+  `# text`, so a secret left empty passed `required` and `notEmpty`. Where the
+  `#` belongs to the value, write `COLOR=#fff` or quote it.
 - `encrypt` and `decrypt` refuse `--key` without a value, for example from an
   empty shell variable; `encrypt` made a new key and used it.
 - `encrypt` uses `DOTENV_PRIVATE_KEY` when `--key` is not given, and refuses a key
@@ -43,6 +43,9 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ### Documentation
 
+- The README and `SECURITY.md` name limits found in review: names are not
+  authenticated, and the cache keeps neither the permissions of `.env` nor the
+  allow and deny lists.
 - `IsBooleanRule` states that `1` and `0` pass the rule and load as integers;
   the Quick Start of `Dotenv` imports `env()`.
 - The README opens with what the library is for, its use cases and its feature

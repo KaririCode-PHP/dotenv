@@ -318,13 +318,16 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 - An encrypted value loaded without a key stays the literal text `encrypted:…`, and no error is raised ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - Decrypted values are copied to `$_ENV` and `$_SERVER` by default, where a dump of either shows them; set `populateEnv` and `populateServer` to `false` and read with `get()` to avoid it.
 - The `debug` command masks encrypted values and the values that refer to them; a secret stored as plain text is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
+- The name of a variable is not part of its encryption: two encrypted values swapped in a file are both accepted ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - The `encrypt` command skips a value that contains a `${VAR}` reference, so a secret written next to one stays in plain text; the command lists what it skipped ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
-- Without a key, the production cache holds the values as plain text ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
-- In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
+- Without a key, the production cache holds the values as plain text, in a file created with the default permissions, not with those of `.env` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
+- The production cache does not record `allowList`, `denyList` and `strictNames`: written with narrower settings than the application's, it lacks variables without an error. Dump it with the configuration of the application.
+- In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value. A header that is not valid, such as `[DB_PORT` without its bracket, is ignored with its rules ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
 - A variable blocked by `denyList` is not loaded, but a reference to it from an allowed variable still receives the file's value ([code review](docs/CODE-REVIEW.md)).
 - The production cache checks freshness by file metadata: an in-place edit that keeps the size, the second and the inode is not detected ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - With OPcache's `validate_timestamps=0`, PHP-FPM must be reloaded after `cache:dump` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - Type detection gives a value one type by priority: there are no composite types, and `"true"` is always a boolean ([ADR-003](docs/adr/ADR-003-type-system.md)).
+- An integer loses its leading zeros, and one beyond the range of PHP stays a string; use `typeCasting: false`, or read `rawValue`, for codes and numeric passwords ([SPEC-003](docs/spec/SPEC-003-type-system.md)).
 - Tested on Linux with the PHP CLI only; Windows, macOS and PHP-FPM are not exercised ([code review](docs/CODE-REVIEW.md)).
 
 ## Errors
@@ -370,7 +373,7 @@ The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit
 composer install     # the runtime dependencies
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
-composer security    # validate, audit of both locks, secret scan
+composer security    # validate, audit of both locks, secret scan, fail-closed tests
 composer perf-cachegrind  # the instructions of the resolver lane, where Valgrind is installed (ADR-012)
 ```
 
