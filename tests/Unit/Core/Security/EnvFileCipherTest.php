@@ -32,7 +32,7 @@ final class EnvFileCipherTest extends TestCase
      */
     public static function assignments(): iterable
     {
-        yield 'comment after an empty value' => ['A= # comment'];
+        yield 'comment after an empty value' => ['V= # comment'];
         yield 'plain' => ['V=hello'];
         yield 'single quoted dollar' => ["V='pa\$word'"];
         yield 'escaped quotes and dollar' => ['V="say \"hi\" \$HOME"'];
