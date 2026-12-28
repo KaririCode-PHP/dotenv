@@ -56,7 +56,7 @@ cache file (PHP array, values encrypted when a key is set) ◄── Environment
 | Secret material copied by tooling | `example:generate` writes names only and drops multiline values entirely | Values the operator pastes into an example by hand | V14 Data Protection |
 | Path traversal through the environment name | An environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, whether it comes from the argument, the configuration, `APP_ENV` in the process or `APP_ENV` in a file (ADR-007) | None known | V5 File Handling |
 | A file silently replacing the deployment's environment | `LoadMode::Immutable`, the default, refuses a file value for a variable the process already defines (ENV_2711); `SkipExisting` keeps the process value and makes references see it (ADR-006) | `Overwrite` replaces process values by design; choose it for local development only | V13 Configuration |
-| Malformed `.env` content | Syntax errors are `ParseException` with the file and line, never a partial load; allow and deny lists limit which names are loaded | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | V2 Validation and Business Logic |
+| Malformed `.env` content | Syntax errors are `ParseException` with the file and line, and no variable of the load is published; allow and deny lists limit which names are loaded | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | V2 Validation and Business Logic |
 
 ## ASVS 5.0 requirement map
 
@@ -78,7 +78,7 @@ application; the threat model above gives the reasoning. Requirement texts:
 | V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5; `composer audit` covers both locks (see Supply Chain) | keep the application's own inventory | CI, `composer sbom` |
 | V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters, so a crafted name cannot forge a log line | — | `controlCharactersInANameCannotForgeALogLine` |
 | V16.5.1 generic error messages | 2 | messages name variables and files, never values, keys or payloads; the CLI reports a failed decryption without a trace; the methods that receive a value or a key keep it out of stack traces | do not print `debug()` output, which holds raw values; set `zend.exception_ignore_args=On` | `everyFactoryCarriesItsCodeFamilyAndMessage`, `theLibrarysCallsShowNoValueAndNoKey`, `decryptWithWrongKeyExitsOneWithACleanMessage` |
-| V16.5.3 fail securely | 2 | a syntax error, a failed decryption or, in `LoadMode::Immutable` (the default), a file value for a variable the process already defines stops the load: no partial configuration | leave `Immutable` on in production | `aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting`, `ProcessEnvironmentTest` |
+| V16.5.3 fail securely | 2 | a syntax error, a failed decryption or, in `LoadMode::Immutable` (the default), a file value for a variable the process already defines stops the load with an exception: `$_ENV`, `$_SERVER`, `putenv()` and `get()` keep what they held before it | let the exception end the boot, also the one of a schema, which is checked after the load; leave `Immutable` on in production | `aLoadThatFailsPublishesNothing`, `aFailedReloadKeepsTheValuesOfTheLoadBefore`, `aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting`, `ProcessEnvironmentTest` |
 
 ## Supply Chain
 

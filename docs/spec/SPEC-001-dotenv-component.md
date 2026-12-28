@@ -71,8 +71,12 @@ for each (name, value): setVariable()
         3. decrypt `encrypted:` values
         4. detect + cast type (unless typeCasting = false)
         5. processors (registration order)
-        6. store EnvironmentVariable; populate $_ENV / $_SERVER / putenv
+        6. store EnvironmentVariable
+        ▼
+every file succeeded: populate $_ENV / $_SERVER / putenv
 ```
+
+A load that throws, on any file, publishes nothing and keeps the variables of an earlier load. A schema is checked after the load, so its violations leave the variables published.
 
 The same pipeline runs for values read from the cache, so processors, custom types and decryption always apply.
 

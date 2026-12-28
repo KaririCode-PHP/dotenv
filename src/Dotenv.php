@@ -16,8 +16,10 @@ use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Enum\ValueType;
 use KaririCode\Dotenv\Exception\CacheException;
 use KaririCode\Dotenv\Exception\ConfigurationException;
+use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ImmutableException;
+use KaririCode\Dotenv\Exception\ParseException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Schema\SchemaParser;
 use KaririCode\Dotenv\Core\Security\Encryptor;
@@ -78,6 +80,9 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * - P4 Protocol Agnostic: the parser accepts any string content.
  * - P5 Continuous Observability: debug() reports source, type, override and encryption.
  *
+ * A load that throws changes nothing: the variables of its files are published
+ * together, once every file was read, decrypted and cast.
+ *
  * Preconditions: the directory exists; load(), safeLoad() and bootEnv() run
  * once per instance, before the application reads its configuration.
  *
@@ -120,6 +125,9 @@ final class Dotenv
     /** @var array<string, true> Names of the loaded variables built from an encrypted one by reference. */
     private array $derivedFromEncrypted = [];
 
+    /** @var array<string, string> Values the running load accepted, published when all of it succeeded. */
+    private array $unpublished = [];
+
     /** @var list<array{0: string, 1: VariableProcessor}> [pattern, processor] in registration order. */
     private array $processors = [];
 
@@ -158,19 +166,25 @@ final class Dotenv
      * same files, loads from it instead (no parsing).
      *
      * @throws FileNotFoundException When a configured file does not exist.
+     * @throws ParseException When a file is malformed.
+     * @throws EncryptionException When a value cannot be decrypted with the key.
      * @throws ImmutableException When a variable conflicts in Immutable mode.
      */
     public function load(): void
     {
-        $this->loadConfiguredFiles(required: true);
+        $this->allOrNothing(fn() => $this->loadConfiguredFiles(required: true));
     }
 
     /**
      * Same as load(), but silently skips missing files.
+     *
+     * @throws ParseException When a file is malformed.
+     * @throws EncryptionException When a value cannot be decrypted with the key.
+     * @throws ImmutableException When a variable conflicts in Immutable mode.
      */
     public function safeLoad(): void
     {
-        $this->loadConfiguredFiles(required: false);
+        $this->allOrNothing(fn() => $this->loadConfiguredFiles(required: false));
     }
 
     /**
@@ -186,39 +200,13 @@ final class Dotenv
      * else APP_ENV (from the files loaded so far or the process), else "dev".
      *
      * @throws ConfigurationException When the environment name is not a safe file-name segment.
+     * @throws ParseException When a file is malformed.
+     * @throws EncryptionException When a value cannot be decrypted with the key.
+     * @throws ImmutableException When a variable conflicts in Immutable mode.
      */
     public function bootEnv(?string $environmentName = null): void
     {
-        $basePath = $this->directory . DIRECTORY_SEPARATOR . '.env';
-        $requested = $environmentName ?? $this->configuration->environmentName ?? $this->processEnvironmentName();
-
-        if ($requested !== null) {
-            $this->assertValidEnvironmentName($requested);
-        }
-
-        if ($this->loadFromCache(strategy: CacheSnapshot::STRATEGY_BOOT_ENV, requested: $requested, basePath: $basePath)) {
-            return;
-        }
-
-        $this->loadFile($basePath, required: false);
-        $this->loadFile($basePath . '.local', required: false);
-
-        $fromFiles = $this->resolveRawValue('APP_ENV');
-        $envName = $environmentName
-            ?? $this->configuration->environmentName
-            ?? ($fromFiles !== null && $fromFiles !== '' ? $fromFiles : 'dev');
-        $this->assertValidEnvironmentName($envName);
-
-        $sources = [$basePath, $basePath . '.local', "{$basePath}.{$envName}"];
-        $this->loadFile("{$basePath}.{$envName}", required: false);
-
-        // .env.test.local is skipped so test runs are reproducible
-        if ($envName !== 'test') {
-            $sources[] = "{$basePath}.{$envName}.local";
-            $this->loadFile("{$basePath}.{$envName}.local", required: false);
-        }
-
-        $this->markLoaded(strategy: CacheSnapshot::STRATEGY_BOOT_ENV, environment: $envName, requested: $requested, sources: $sources);
+        $this->allOrNothing(fn() => $this->loadCascade($environmentName));
     }
 
     // ── Validation ───────────────────────────────────────────────────────
@@ -422,6 +410,30 @@ final class Dotenv
 
     // ── Internal: Loading ────────────────────────────────────────────────
 
+    /**
+     * Runs a load and publishes its variables when it succeeded. When it throws,
+     * this instance and the process keep what they had before it.
+     *
+     * @param \Closure(): void $load
+     */
+    private function allOrNothing(\Closure $load): void
+    {
+        $variables = $this->variables;
+        $derivedFromEncrypted = $this->derivedFromEncrypted;
+        $this->unpublished = [];
+
+        try {
+            $load();
+        } catch (\Throwable $failure) {
+            $this->variables = $variables;
+            $this->derivedFromEncrypted = $derivedFromEncrypted;
+
+            throw $failure;
+        }
+
+        $this->publish();
+    }
+
     private function loadConfiguredFiles(bool $required): void
     {
         if ($this->loadFromCache(strategy: CacheSnapshot::STRATEGY_LOAD, requested: null, basePath: null)) {
@@ -433,6 +445,40 @@ final class Dotenv
         }
 
         $this->markLoaded(strategy: CacheSnapshot::STRATEGY_LOAD, environment: null, requested: null, sources: $this->filePaths);
+    }
+
+    private function loadCascade(?string $environmentName): void
+    {
+        $basePath = $this->directory . DIRECTORY_SEPARATOR . '.env';
+        $requested = $environmentName ?? $this->configuration->environmentName ?? $this->processEnvironmentName();
+
+        if ($requested !== null) {
+            $this->assertValidEnvironmentName($requested);
+        }
+
+        if ($this->loadFromCache(strategy: CacheSnapshot::STRATEGY_BOOT_ENV, requested: $requested, basePath: $basePath)) {
+            return;
+        }
+
+        $this->loadFile($basePath, required: false);
+        $this->loadFile($basePath . '.local', required: false);
+
+        $fromFiles = $this->resolveRawValue('APP_ENV');
+        $envName = $environmentName
+            ?? $this->configuration->environmentName
+            ?? ($fromFiles !== null && $fromFiles !== '' ? $fromFiles : 'dev');
+        $this->assertValidEnvironmentName($envName);
+
+        $sources = [$basePath, $basePath . '.local', "{$basePath}.{$envName}"];
+        $this->loadFile("{$basePath}.{$envName}", required: false);
+
+        // .env.test.local is skipped so test runs are reproducible
+        if ($envName !== 'test') {
+            $sources[] = "{$basePath}.{$envName}.local";
+            $this->loadFile("{$basePath}.{$envName}.local", required: false);
+        }
+
+        $this->markLoaded(strategy: CacheSnapshot::STRATEGY_BOOT_ENV, environment: $envName, requested: $requested, sources: $sources);
     }
 
     /**
@@ -586,7 +632,7 @@ final class Dotenv
             $this->derivedFromEncrypted[$name] = true;
         }
 
-        $this->publish($name, $value);
+        $this->unpublished[$name] = $value;
     }
 
     /**
@@ -614,19 +660,21 @@ final class Dotenv
         return $this->configuration->loadMode !== LoadMode::SkipExisting;
     }
 
-    /** Copies a loaded value into the superglobals and process environment the configuration names. */
-    private function publish(string $name, #[\SensitiveParameter] string $value): void
+    /** Copies the values of the load into the superglobals and process environment the configuration names. */
+    private function publish(): void
     {
-        if ($this->configuration->populateEnv) {
-            $_ENV[$name] = $value;
-        }
+        foreach ($this->unpublished as $name => $value) {
+            if ($this->configuration->populateEnv) {
+                $_ENV[$name] = $value;
+            }
 
-        if ($this->configuration->populateServer) {
-            $_SERVER[$name] = $value;
-        }
+            if ($this->configuration->populateServer) {
+                $_SERVER[$name] = $value;
+            }
 
-        if ($this->configuration->usePutenv) {
-            putenv("{$name}={$value}");
+            if ($this->configuration->usePutenv) {
+                putenv("{$name}={$value}");
+            }
         }
     }
 

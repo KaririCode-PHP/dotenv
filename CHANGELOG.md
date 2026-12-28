@@ -12,6 +12,13 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   methods receive (`#[\SensitiveParameter]`). It did when PHP's
   `zend.exception_ignore_args` was off, its default without a `php.ini`.
 
+### Fixed
+
+- A load that throws publishes nothing: `$_ENV`, `$_SERVER`, `putenv()` and
+  `get()` keep what they held. The variables before the failure stayed set.
+  Variables are now published together at the end of the load, so a processor
+  no longer finds earlier ones in `$_ENV` while the load runs.
+
 ### Changed
 
 - `kariricode/exception` 3.x is accepted beside 2.x (`^2.0.3 || ^3.0`).
