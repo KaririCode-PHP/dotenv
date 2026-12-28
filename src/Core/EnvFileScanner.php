@@ -63,7 +63,8 @@ final readonly class EnvFileScanner
                 continue;
             }
 
-            $rawValue = ltrim($matches[3]);
+            // A comment after an empty value keeps its whitespace, which tells it from the value `#…`
+            $rawValue = preg_match('/\A\s+#/', $matches[3]) === 1 ? $matches[3] : ltrim($matches[3]);
             $continuation = str_starts_with($rawValue, '"') && !$this->closesDoubleQuote(substr($rawValue, 1))
                 ? $this->continuation($lines, $index + 1)
                 : [];

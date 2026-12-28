@@ -137,7 +137,7 @@ final readonly class DotenvParser
                 $rawValue = '';
             } else {
                 $name = rtrim(substr(string: $trimmed, offset: 0, length: $equalsPos));
-                $rawValue = ltrim(substr($trimmed, $equalsPos + 1));
+                $rawValue = $this->valueText(substr($trimmed, $equalsPos + 1));
             }
 
             $namePattern = $strictNames ? self::STRICT_NAME_PATTERN : self::VARIABLE_NAME_PATTERN;
@@ -156,6 +156,12 @@ final readonly class DotenvParser
     }
 
     // ── Value Parsing ────────────────────────────────────────────────────
+
+    /** The text after `=` without leading whitespace; empty when only a comment follows (SPEC-002 §7). */
+    private function valueText(#[\SensitiveParameter] string $afterEquals): string
+    {
+        return preg_match('/\A\s+#/', $afterEquals) === 1 ? '' : ltrim($afterEquals);
+    }
 
     /**
      * Parses the value portion of a KEY=VALUE line.

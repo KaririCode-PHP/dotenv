@@ -39,7 +39,7 @@ final readonly class EnvEntry
      * @param string $text Exact source text, lines joined with "\n".
      * @param string|null $name Variable name, or null for verbatim entries.
      * @param bool $exported True when written with the `export` prefix.
-     * @param string $rawValue Source text after `=` (left-trimmed), before parsing.
+     * @param string $rawValue Source text after `=`, before parsing: left-trimmed, unless only a comment follows.
      */
     public function __construct(
         public string $text,

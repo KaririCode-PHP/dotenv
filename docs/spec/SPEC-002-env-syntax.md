@@ -219,6 +219,8 @@ FOO=bar # comment         # "bar"
 FOO="bar # not comment"   # "bar # not comment"
 FOO='bar # not comment'   # "bar # not comment"
 FOO=bar#notacomment       # "bar#notacomment" (no preceding whitespace)
+FOO= # comment            # "" (before 5.1.2: "# comment")
+FOO=#fff                  # "#fff" (no preceding whitespace)
 ```
 
 ## 8. Error Handling
