@@ -13,7 +13,9 @@ use KaririCode\Dotenv\Core\Security\Encryptor;
  *
  * A variable is recorded when any reference in its value, `${VAR:+alternate}`
  * included, read a value stored as `encrypted:` or a recorded variable. A
- * later definition of the same name replaces the record.
+ * later definition of the same name replaces the record. A value read from the
+ * process is recorded by its name: only when every file was read is it known
+ * whether one of them stores that name encrypted.
  *
  * Preconditions: built for one parse() call; define() runs after the
  * references of that value were resolved, in the order of the file.
@@ -40,22 +42,32 @@ final class ReferenceResolver
     /** @var array<string, true> Names in $variables whose value was built from an encrypted one. */
     public private(set) array $derived = [];
 
+    /** @var array<string, array<string, true>> Names in $variables => the process variables their value was read from. */
+    public private(set) array $readFromProcess = [];
+
+    /** @var array<string, true> The process variables read since the last define(). */
+    private array $processNames = [];
+
     /** Whether a reference resolved since the last define() read an encrypted value. */
     private bool $readEncrypted = false;
 
     /**
      * @param array<string, true> $inheritedSecrets Names in the context's inherited values that are encrypted in
      *                                              their file or were built from an encrypted value.
+     * @param array<string, array<string, true>> $inheritedFromProcess The same record as $readFromProcess, for the
+     *                                                                 context's inherited values.
      */
     public function __construct(
         private readonly InterpolationContext $context,
         private readonly array $inheritedSecrets = [],
+        private readonly array $inheritedFromProcess = [],
     ) {}
 
     /** Stores a parsed variable, together with whether its references read an encrypted value. */
     public function define(string $name, string $value): void
     {
         $this->variables[$name] = $value;
+        $this->readFromProcess[$name] = $this->processNames;
         unset($this->derived[$name]);
 
         if ($this->readEncrypted) {
@@ -63,12 +75,15 @@ final class ReferenceResolver
         }
 
         $this->readEncrypted = false;
+        $this->processNames = [];
     }
 
     /** The value of a reference, in the order InterpolationContext documents; null when it is not set. */
     public function resolve(string $name): ?string
     {
         if (isset($this->context->locked[$name])) {
+            $this->processNames[$name] = true;
+
             return $this->context->locked[$name];
         }
 
@@ -78,17 +93,25 @@ final class ReferenceResolver
 
         if (isset($this->context->inherited[$name])) {
             $this->readEncrypted = $this->readEncrypted || isset($this->inheritedSecrets[$name]);
+            $this->processNames += $this->inheritedFromProcess[$name] ?? [];
 
             return $this->context->inherited[$name];
         }
 
         $env = $_ENV[$name] ?? $_SERVER[$name] ?? null;
 
-        return is_string($env) ? $env : null;
+        if (!is_string($env)) {
+            return null;
+        }
+
+        $this->processNames[$name] = true;
+
+        return $env;
     }
 
-    private function sameFileValue(string $name, string $value): string
+    private function sameFileValue(string $name, #[\SensitiveParameter] string $value): string
     {
+        $this->processNames += $this->readFromProcess[$name];
         $this->readEncrypted = $this->readEncrypted || isset($this->derived[$name]) || Encryptor::isEncrypted($value);
 
         return $this->context->valueFilter !== null ? ($this->context->valueFilter)($value) : $value;

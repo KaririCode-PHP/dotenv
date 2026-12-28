@@ -7,7 +7,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 ### Security
 
 - The CLI's `debug` masks a value that refers to an encrypted one, directly or
-  through other variables. It printed the decrypted secret inside such a value.
+  through other variables, and also when the process supplies the value of that
+  name. It printed the secret inside such a value.
 - A stack trace no longer shows the values, file contents and keys the library's
   methods receive (`#[\SensitiveParameter]`). It did when PHP's
   `zend.exception_ignore_args` was off, its default without a `php.ini`.

@@ -125,6 +125,12 @@ final class Dotenv
     /** @var array<string, true> Names of the loaded variables built from an encrypted one by reference. */
     private array $derivedFromEncrypted = [];
 
+    /** @var array<string, true> Names a file stores encrypted or builds from an encrypted value, loaded or not. */
+    private array $encryptedInFiles = [];
+
+    /** @var array<string, array<string, true>> Name in the files => the process variables its value was read from. */
+    private array $readFromProcess = [];
+
     /** @var array<string, string> Values the running load accepted, published when all of it succeeded. */
     private array $unpublished = [];
 
@@ -336,13 +342,32 @@ final class Dotenv
 
     /**
      * Whether a loaded value is stored encrypted, or was built by reference
-     * from one that is, directly or through other variables.
+     * from one that is, directly or through other variables. A value the
+     * process supplied counts when a file stores the same name encrypted.
      *
      * @internal For the CLI, which masks these values.
      */
     public function exposesEncryptedValue(string $name): bool
     {
-        return isset($this->encryptedNames()[$name]);
+        if (isset($this->encryptedNames()[$name])) {
+            return true;
+        }
+
+        $reads = $this->readFromProcess[$name] ?? [];
+        $followed = [];
+
+        while ($reads !== []) {
+            if (array_intersect_key($reads, $this->encryptedInFiles) !== []) {
+                return true;
+            }
+
+            // The process may hold a name whose definition in a file refers to others
+            $followed += $reads;
+            $next = array_intersect_key($this->readFromProcess, $reads);
+            $reads = array_diff_key(array_merge([], ...array_values($next)), $followed);
+        }
+
+        return false;
     }
 
     // ── Cache ────────────────────────────────────────────────────────────
@@ -420,6 +445,8 @@ final class Dotenv
     {
         $variables = $this->variables;
         $derivedFromEncrypted = $this->derivedFromEncrypted;
+        $encryptedInFiles = $this->encryptedInFiles;
+        $readFromProcess = $this->readFromProcess;
         $this->unpublished = [];
 
         try {
@@ -427,6 +454,8 @@ final class Dotenv
         } catch (\Throwable $failure) {
             $this->variables = $variables;
             $this->derivedFromEncrypted = $derivedFromEncrypted;
+            $this->encryptedInFiles = $encryptedInFiles;
+            $this->readFromProcess = $readFromProcess;
 
             throw $failure;
         }
@@ -551,7 +580,11 @@ final class Dotenv
             return;
         }
 
-        $references = new ReferenceResolver($this->interpolationContext(), $this->encryptedNames());
+        $references = new ReferenceResolver(
+            context: $this->interpolationContext(),
+            inheritedSecrets: $this->encryptedNames(),
+            inheritedFromProcess: $this->readFromProcess,
+        );
         $parsed = $this->parser->parseWith(
             content: $content,
             filePath: $filePath,
@@ -562,8 +595,16 @@ final class Dotenv
         $source = basename($filePath);
 
         foreach ($parsed as $name => $value) {
-            $this->setVariable(name: $name, sourceValue: $value, source: $source, derivedFromEncrypted: isset($references->derived[$name]));
+            $derived = isset($references->derived[$name]);
+
+            if ($derived || Encryptor::isEncrypted($value)) {
+                $this->encryptedInFiles[$name] = true;
+            }
+
+            $this->setVariable(name: $name, sourceValue: $value, source: $source, derivedFromEncrypted: $derived);
         }
+
+        $this->readFromProcess = array_replace($this->readFromProcess, $references->readFromProcess);
     }
 
     /** @return array<string, true> Names of the loaded variables stored encrypted or built from one that is. */

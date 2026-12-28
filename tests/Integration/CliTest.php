@@ -8,6 +8,7 @@ use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -146,6 +147,50 @@ final class CliTest extends IntegrationTestCase
 
         foreach (['A' => 'open', 'OPEN' => 'open', 'COPY' => 'plain', 'PLAIN' => 'plain', 'AGAIN' => 'public', 'AFTER' => 'public'] as $name => $value) {
             self::assertMatchesRegularExpression("/^{$name} .*'{$value}'/m", $out);
+        }
+    }
+
+    /**
+     * The process already holds LOCKED, which a file stores encrypted: a reference reads the process.
+     *
+     * @return iterable<string, array{list<string>, list<string>}>
+     */
+    public static function filesThatReadAnEncryptedNameFromTheProcess(): iterable
+    {
+        yield 'after it' => [['LOCKED="%s"', 'DIRECT=${LOCKED}', 'THROUGH="u:${DIRECT}@h"'], []];
+        yield 'before it' => [['DIRECT=${LOCKED}', 'THROUGH="u:${DIRECT}@h"', 'LOCKED="%s"'], []];
+        yield 'in a later file' => [['LOCKED="%s"'], ['DIRECT=${LOCKED}', 'THROUGH="u:${DIRECT}@h"']];
+        yield 'in an earlier file' => [['DIRECT=${LOCKED}', 'THROUGH="u:${DIRECT}@h"'], ['LOCKED="%s"']];
+        yield 'across files' => [['LOCKED="%s"', 'DIRECT=${LOCKED}'], ['THROUGH="u:${DIRECT}@h"']];
+        yield 'through a name the process holds too' => [['LOCKED="%s"', 'HELD=${LOCKED}', 'DIRECT=${HELD}', 'THROUGH="u:${DIRECT}@h"'], []];
+    }
+
+    /**
+     * @param list<string> $base
+     * @param list<string> $local
+     */
+    #[DataProvider('filesThatReadAnEncryptedNameFromTheProcess')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function debugMasksWhatTheProcessSuppliesForAnEncryptedName(array $base, array $local): void
+    {
+        $key = $this->generateKey();
+        $secret = new Encryptor($key)->encrypt('in-the-file');
+        $this->createEnvFile('.env', str_replace('%s', $secret, implode("\n", [...$base, 'SHOWN=${OPEN}'])));
+        $this->createEnvFile('.env.local', str_replace('%s', $secret, implode("\n", $local)));
+
+        foreach (['skip-existing', 'overwrite'] as $mode) {
+            [$code, $out] = $this->runCli(
+                ['debug', "--mode={$mode}"],
+                ['DOTENV_PRIVATE_KEY' => $key, 'LOCKED' => 'hunter2', 'HELD' => 'hunter2', 'OPEN' => 'public'],
+            );
+
+            self::assertSame(0, $code);
+            self::assertStringNotContainsString('hunter2', $out);
+            self::assertStringNotContainsString('in-the-file', $out);
+            self::assertMatchesRegularExpression('/^DIRECT .* \[encrypted\]$/m', $out);
+            self::assertMatchesRegularExpression('/^THROUGH .* \[encrypted\]$/m', $out);
+            self::assertMatchesRegularExpression("/^SHOWN .*'public'$/m", $out);
         }
     }
 
