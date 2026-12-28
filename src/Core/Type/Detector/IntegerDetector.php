@@ -8,7 +8,8 @@ use KaririCode\Dotenv\Contract\TypeDetector;
 use KaririCode\Dotenv\Enum\ValueType;
 
 /**
- * Detects integer values: optional sign followed by digits only.
+ * Detects integer values: optional sign followed by digits only, within the range
+ * of a PHP int. A longer number is not detected, so it stays the text it is.
  *
  * Preconditions: none; any string may be passed.
  *
@@ -26,6 +27,7 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * assert($detector->detect('8080') === ValueType::Integer);
  * assert($detector->detect('80.80') === null);
+ * assert($detector->detect('99999999999999999999') === null);
  * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
@@ -45,10 +47,11 @@ final readonly class IntegerDetector implements TypeDetector
     #[\Override]
     public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
-        if ($value === '' || $value === '-' || $value === '+') {
+        if (preg_match('/\A[+-]?0*(\d*)\z/', $value, $matches) !== 1 || in_array(needle: $value, haystack: ['', '-', '+'], strict: true)) {
             return null;
         }
 
-        return preg_match('/\A[+-]?\d+\z/', $value) === 1 ? ValueType::Integer : null;
+        // The cast of a number out of range is the nearest int, whose digits differ
+        return $matches[1] === '' || ltrim((string) (int) $value, '-') === $matches[1] ? ValueType::Integer : null;
     }
 }

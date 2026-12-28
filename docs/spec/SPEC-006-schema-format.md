@@ -75,7 +75,7 @@ Applies the corresponding type validation rule.
 | Type | Validator Rule | Description |
 |---|---|---|
 | `string` | *(none)* | No additional validation — all values are strings. |
-| `integer` | `IsIntegerRule` | Must match `/\A[+-]?\d+\z/`. |
+| `integer` | `IsIntegerRule` | Must match `/\A[+-]?\d+\z/`. A number beyond the range of `int` passes, and `get()` returns it as a string: add `min` and `max`. |
 | `boolean` | `IsBooleanRule` | Must be true/false/1/0/yes/no/on/off. |
 | `numeric` | `IsNumericRule` | Must pass `is_numeric()`. |
 | `email` | `EmailRule` | Must pass `FILTER_VALIDATE_EMAIL`. |

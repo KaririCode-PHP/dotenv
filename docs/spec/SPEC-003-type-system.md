@@ -49,10 +49,12 @@ Case-insensitive match against:
 
 ### 3.3 Integer (Priority 180)
 
-Pattern: `/\A[+-]?\d+\z/`
+Pattern: `/\A[+-]?\d+\z/`, within the range of a PHP `int`.
 
 Matches: `42`, `-10`, `+99`, `0`, `00042`
-Does not match: `""`, `"-"`, `"+"`, `"3.14"`, `"1e10"`
+Does not match: `""`, `"-"`, `"+"`, `"3.14"`, `"1e10"`, `"99999999999999999999"`
+
+A number out of range stays a `String`. Before 5.1.2 it became `PHP_INT_MAX` or `PHP_INT_MIN`.
 
 ### 3.4 Float (Priority 170)
 
@@ -98,7 +100,7 @@ Everything else in the boolean detection set → `false`
 
 ### 4.3 Integer → `int`
 
-Direct cast: `(int) $value`
+Direct cast: `(int) $value`. Leading zeros and a `+` are lost: `00042` is `42`. Use `typeCasting: false`, or read `rawValue`, for codes and numeric passwords.
 
 ### 4.4 Float → `float`
 

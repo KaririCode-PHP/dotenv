@@ -18,6 +18,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 - `NAME= # text` is an empty value with a comment, as SPEC-002 §7 says. It loaded
   `# text`, so a secret left empty passed `required` and `notEmpty`. Quote a
   value that starts with a space and `#`.
+- An integer beyond the range of PHP stays a string. `get()` returned the largest
+  or smallest `int` in its place, without an error.
 - A load that throws publishes nothing: `$_ENV`, `$_SERVER`, `putenv()` and
   `get()` keep what they held. The variables before the failure stayed set.
   Variables are now published together at the end of the load, so a processor

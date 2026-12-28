@@ -112,6 +112,18 @@ final class TypeSystemTest extends TestCase
         self::assertSame(-10, $this->typeSystem->resolve('-10'));
     }
 
+    #[Test]
+    public function anIntegerBeyondTheRangeOfPhpStaysTheTextItIs(): void
+    {
+        foreach (['99999999999999999999', '-99999999999999999999', '9223372036854775808', '+9223372036854775808', '0009223372036854775808'] as $value) {
+            self::assertSame($value, $this->typeSystem->resolve($value));
+        }
+
+        self::assertSame(\PHP_INT_MAX, $this->typeSystem->resolve((string) \PHP_INT_MAX));
+        self::assertSame(\PHP_INT_MIN, $this->typeSystem->resolve((string) \PHP_INT_MIN));
+        self::assertSame([0, 0, 42, 42], array_map($this->typeSystem->resolve(...), ['000', '-0', '00042', '+42']));
+    }
+
     // ── Float Detection ──────────────────────────────────────────────────
 
     #[Test]
