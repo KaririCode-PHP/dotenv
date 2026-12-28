@@ -4,6 +4,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [5.1.2] — 2026-12-28
+
 ### Security
 
 - The CLI's `debug` masks a value that refers to an encrypted one, directly or
@@ -37,10 +39,13 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 ### Changed
 
 - `kariricode/exception` 3.x is accepted beside 2.x (`^2.0.3 || ^3.0`).
-- Development only: DevKit 1.14.2 with its own cognitive complexity rule (E-099)
+- Development only: DevKit 1.15.0 with its own cognitive complexity rule (E-099)
   replaces the abandoned package; CI checks the tag and the origin of the tool.
 - The tests of the security controls form the `fail-closed` group, which
   `composer security` runs.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
 
 ### Documentation
 
