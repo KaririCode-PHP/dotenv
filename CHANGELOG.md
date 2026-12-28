@@ -21,6 +21,11 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 - `NAME= # text` is an empty value with a comment, as SPEC-002 §7 says. It loaded
   `# text`, so a secret left empty passed `required` and `notEmpty`. Quote a
   value that starts with a space and `#`.
+- `encrypt` and `decrypt` refuse `--key` without a value, for example from an
+  empty shell variable; `encrypt` made a new key and used it.
+- `encrypt` uses `DOTENV_PRIVATE_KEY` when `--key` is not given, and refuses a key
+  that cannot read the values already encrypted. It could leave a file with the
+  values of two keys, which no longer loads.
 - An integer beyond the range of PHP stays a string. `get()` returned the largest
   or smallest `int` in its place, without an error.
 - A load that throws publishes nothing: `$_ENV`, `$_SERVER`, `putenv()` and

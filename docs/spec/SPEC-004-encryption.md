@@ -192,6 +192,7 @@ If no encryption key is available, encrypted values remain as-is (the literal `e
 | Confidentiality | AES-256 encryption (256-bit key space) |
 | Integrity | GCM authentication tag (128-bit MAC) |
 | Nonce uniqueness | 96-bit random nonce per encryption (2⁹⁶ space) |
+| Name binding | None: the name of a variable is not authenticated. Who can write the file can swap two encrypted values, or replace one with plain text, and no error is raised |
 | No padding oracle | GCM is a streaming mode — no padding |
 | Key validation | Rejects keys ≠ 32 bytes at construction time |
 | Timing safety | `openssl_decrypt()` uses constant-time tag comparison internally |
@@ -215,5 +216,5 @@ A key of the wrong size is a `ConfigurationException` (Configuration family); a 
 Full behavior and real output: SPEC-008 §4.3, §4.4 and §4.9.
 
 - `keygen` — prints a new key and its 8-character ID.
-- `encrypt [file] [--key] [--output]` — encrypts each value exactly as the parser reads it, so the application loads identical values afterwards; values with `${VAR}`/`$VAR` references are skipped (encrypting them would freeze the reference); layout, comments and multiline values are preserved. Without `--key`, a new key is generated and printed.
+- `encrypt [file] [--key] [--output]` — encrypts each value exactly as the parser reads it, so the application loads identical values afterwards; values with `${VAR}`/`$VAR` references are skipped (encrypting them would freeze the reference); layout, comments and multiline values are preserved. The key is `--key`, else `DOTENV_PRIVATE_KEY`; with neither, a new one is generated and printed. A key that cannot read the values already encrypted is refused.
 - `decrypt [file] [--key] [--output]` — writes each plaintext in a quoting the parser reads back byte-for-byte; a wrong key leaves the file untouched and exits 1.

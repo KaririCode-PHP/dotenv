@@ -65,6 +65,60 @@ final class CliTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function encryptUsesTheKeyOfTheProcessBeforeMakingOne(): void
+    {
+        $this->createEnvFile('.env', 'A=secret');
+        $key = $this->generateKey();
+
+        [$code, $out] = $this->runCli(['encrypt'], ['DOTENV_PRIVATE_KEY' => $key]);
+
+        self::assertSame(0, $code);
+        self::assertStringNotContainsString('Generated new encryption key', $out);
+        self::assertStringNotContainsString($key, $out);
+        self::assertSame('secret', new Encryptor($key)->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A']));
+    }
+
+    #[Test]
+    public function encryptMakesAKeyWhenNoneIsGiven(): void
+    {
+        $this->createEnvFile('.env', 'A=secret');
+
+        [$code, $out] = $this->runCli(['encrypt']);
+
+        self::assertSame(0, $code);
+        self::assertSame(1, preg_match('/^DOTENV_PRIVATE_KEY=([0-9a-f]{64})$/m', $out, $matches));
+        self::assertSame('secret', new Encryptor($matches[1])->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A']));
+    }
+
+    /** @return iterable<string, array{string, string, list<string>}> */
+    public static function keysThatAreRefused(): iterable
+    {
+        $noValue = "✗ --key needs a value. The shell variable you passed may be empty.\n";
+        yield 'encrypt with an empty key' => ['A=secret', $noValue, ['encrypt', '--key=']];
+        yield 'encrypt with a key without a value' => ['A=secret', $noValue, ['encrypt', '--key']];
+        yield 'decrypt with an empty key' => ['A=secret', $noValue, ['decrypt', '--key=']];
+
+        $locked = 'A="' . new Encryptor(str_repeat('ab', 32))->encrypt('x') . "\"\nB=new";
+        $mixed = "✗ .env already holds encrypted values that this key cannot read. Encrypt with the key they were made with.\n";
+        yield 'a second key for one file' => [$locked, $mixed, ['encrypt', '--key=' . str_repeat('cd', 32)]];
+        yield 'a new key for a file that has one' => [$locked, $mixed, ['encrypt']];
+    }
+
+    /** @param list<string> $command */
+    #[DataProvider('keysThatAreRefused')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aKeyThatWouldSpoilTheFileIsRefused(string $content, string $message, array $command): void
+    {
+        $this->createEnvFile('.env', $content);
+
+        [$code, $out, $err] = $this->runCli($command);
+
+        self::assertSame([1, '', $message], [$code, $out, $err]);
+        self::assertSame($content, file_get_contents($this->fixturesDir . '/.env'));
+    }
+
+    #[Test]
     public function exampleGenerateNeverCopiesMultilineBodies(): void
     {
         $this->createEnvFile('.env', "# keys\nAPP=demo\nRSA_KEY=\"-----BEGIN-----\nsecretbody==\n-----END-----\"\n");

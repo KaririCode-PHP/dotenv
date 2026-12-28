@@ -104,9 +104,9 @@ Invariant — **the application loads identical values before and after encrypti
 2. It is written back as `NAME="encrypted:…"` (the `export` prefix and a trailing ` # comment` are kept).
 3. Comments, blank lines and multiline values (PEM keys) keep their layout.
 4. Values containing `${VAR}` / `$VAR` references are **skipped** and reported: encrypting them would freeze the reference.
-5. Values already encrypted are kept as they are and not counted.
+5. Values already encrypted are kept as they are and not counted. When the key cannot read them, the command refuses, so one file never holds values of two keys.
 
-Without `--key`, a new key is generated and printed **to STDOUT** — do not run it where output is logged.
+The key comes from `--key`, else `DOTENV_PRIVATE_KEY` (`$_SERVER`, `$_ENV` or `getenv()`). With neither, a new key is generated and printed **to STDOUT** — do not run it where output is logged. Before 5.1.2 the command ignored `DOTENV_PRIVATE_KEY`.
 
 ```
 ✓ Encrypted 5 value(s) in secrets.env
@@ -121,6 +121,13 @@ Key ID: <8 hex chars>
 
 ✓ Encrypted 1 value(s) in other.env
 Store DOTENV_PRIVATE_KEY securely — it is required for decryption.
+```
+
+Errors (STDERR, exit 1, file not written):
+
+```
+✗ --key needs a value. The shell variable you passed may be empty.
+✗ .env already holds encrypted values that this key cannot read. Encrypt with the key they were made with.
 ```
 
 ### 4.4 `decrypt`
@@ -138,6 +145,7 @@ The key comes from `--key`, else `DOTENV_PRIVATE_KEY` (`$_SERVER`, `$_ENV` or `g
 Errors (STDERR, exit 1, file not written):
 
 ```
+✗ --key needs a value. The shell variable you passed may be empty.
 ✗ No decryption key provided. Use --key=<hex> or set DOTENV_PRIVATE_KEY.
 ✗ [ENV_2752] Decryption failed — wrong key or corrupted payload.
 ```
@@ -258,4 +266,4 @@ No external parser (ADR-001). `parseArguments()` splits `$argv` after the comman
 - `--flag` → option set to `true` (e.g. `--reveal`);
 - anything else → positional argument, in order.
 
-Commands read options through `option()`, which returns only non-empty strings, so a bare `--key` is treated as absent rather than passed on as a boolean.
+Commands read options through `option()`, which returns only non-empty strings, so an option without a value is treated as absent rather than passed on as a boolean. `--key` is the exception: without a value it is an error.
