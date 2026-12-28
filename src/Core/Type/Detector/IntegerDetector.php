@@ -47,11 +47,13 @@ final readonly class IntegerDetector implements TypeDetector
     #[\Override]
     public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
-        if (preg_match('/\A[+-]?0*(\d*)\z/', $value, $matches) !== 1 || in_array(needle: $value, haystack: ['', '-', '+'], strict: true)) {
+        if (preg_match('/\A[+-]?\d+\z/', $value) !== 1) {
             return null;
         }
 
+        $digits = ltrim($value, '+-0');
+
         // The cast of a number out of range is the nearest int, whose digits differ
-        return $matches[1] === '' || ltrim((string) (int) $value, '-') === $matches[1] ? ValueType::Integer : null;
+        return $digits === '' || ltrim((string) (int) $value, '-') === $digits ? ValueType::Integer : null;
     }
 }
