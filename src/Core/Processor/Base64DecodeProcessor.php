@@ -42,7 +42,7 @@ use KaririCode\Dotenv\Exception\ConversionException;
 final readonly class Base64DecodeProcessor implements VariableProcessor
 {
     #[\Override]
-    public function process(string $rawValue, mixed $typedValue): string
+    public function process(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] mixed $typedValue): string
     {
         $decoded = base64_decode($rawValue, true);
 

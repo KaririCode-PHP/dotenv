@@ -43,7 +43,7 @@ final readonly class IsBooleanRule implements ValidationRule
     private const array ACCEPTED = ['true', 'false', '1', '0', 'yes', 'no', 'on', 'off'];
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return in_array(needle: strtolower($value), haystack: self::ACCEPTED, strict: true);
     }

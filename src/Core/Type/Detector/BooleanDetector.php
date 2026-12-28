@@ -52,7 +52,7 @@ final readonly class BooleanDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         if (in_array(needle: strtolower($value), haystack: self::BOOLEAN_LITERALS, strict: true)) {
             return ValueType::Boolean;

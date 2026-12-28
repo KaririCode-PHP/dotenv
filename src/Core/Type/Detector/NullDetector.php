@@ -49,7 +49,7 @@ final readonly class NullDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         return in_array(needle: $value, haystack: self::NULL_LITERALS, strict: true) ? ValueType::Null : null;
     }

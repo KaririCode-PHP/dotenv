@@ -50,7 +50,7 @@ final readonly class MatchesRegexRule implements ValidationRule
     }
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return preg_match($this->pattern, $value) === 1;
     }

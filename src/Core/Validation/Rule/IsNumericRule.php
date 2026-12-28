@@ -35,7 +35,7 @@ use KaririCode\Dotenv\Contract\ValidationRule;
 final readonly class IsNumericRule implements ValidationRule
 {
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return is_numeric($value);
     }

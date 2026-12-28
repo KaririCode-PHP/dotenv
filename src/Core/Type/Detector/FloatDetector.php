@@ -43,7 +43,7 @@ final readonly class FloatDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         if ($value === '') {
             return null;

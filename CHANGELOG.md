@@ -8,16 +8,15 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 - The CLI's `debug` masks a value that refers to an encrypted one, directly or
   through other variables. It printed the decrypted secret inside such a value.
+- A stack trace no longer shows the values, file contents and keys the library's
+  methods receive (`#[\SensitiveParameter]`). It did when PHP's
+  `zend.exception_ignore_args` was off, its default without a `php.ini`.
 
 ### Changed
 
-- Allow kariricode/exception 3.x alongside the supported 2.x versions.
-
-- Adopt the signed and admitted DevKit 1.14.2 and first-party E-099
-  cognitive complexity checks, preserving the existing method limit and
-  analysis scope for source, CLI and tests.
-- Verify DevKit tag and artifact provenance in CI. Remove the abandoned
-  cognitive complexity engineering dependency.
+- `kariricode/exception` 3.x is accepted beside 2.x (`^2.0.3 || ^3.0`).
+- Development only: DevKit 1.14.2 with its own cognitive complexity rule (E-099)
+  replaces the abandoned package; CI checks the tag and the origin of the tool.
 - The tests of the security controls form the `fail-closed` group, which
   `composer security` runs.
 

@@ -62,9 +62,9 @@ final readonly class EnvFileCipher
      * @throws ParseException When an assignment is malformed.
      * @throws EncryptionException When OpenSSL rejects the operation.
      */
-    public function encrypt(string $content): CipherResult
+    public function encrypt(#[\SensitiveParameter] string $content): CipherResult
     {
-        return $this->transform($content, function (string $name, string $value, EnvEntry $entry): ?string {
+        return $this->transform($content, function (string $name, #[\SensitiveParameter] string $value, EnvEntry $entry): ?string {
             if (Encryptor::isEncrypted($value)) {
                 return null;
             }
@@ -77,9 +77,9 @@ final readonly class EnvFileCipher
      * @throws ParseException When an assignment is malformed.
      * @throws EncryptionException On a wrong key or corrupted payload.
      */
-    public function decrypt(string $content): CipherResult
+    public function decrypt(#[\SensitiveParameter] string $content): CipherResult
     {
-        return $this->transform($content, function (string $name, string $value, EnvEntry $entry): ?string {
+        return $this->transform($content, function (string $name, #[\SensitiveParameter] string $value, EnvEntry $entry): ?string {
             if (!Encryptor::isEncrypted($value)) {
                 return null;
             }
@@ -91,7 +91,7 @@ final readonly class EnvFileCipher
     /**
      * @param \Closure(string $name, string $value, EnvEntry $entry): ?string $rewrite Returns new text, or null to keep the entry.
      */
-    private function transform(string $content, \Closure $rewrite): CipherResult
+    private function transform(#[\SensitiveParameter] string $content, \Closure $rewrite): CipherResult
     {
         $blocks = [];
         $changed = [];
@@ -129,7 +129,7 @@ final readonly class EnvFileCipher
         return new CipherResult(content: implode("\n", $blocks), changed: $changed, skipped: $skipped);
     }
 
-    private function render(EnvEntry $entry, string $name, string $quotedValue): string
+    private function render(EnvEntry $entry, string $name, #[\SensitiveParameter] string $quotedValue): string
     {
         return ($entry->exported ? 'export ' : '') . $name . '=' . $quotedValue . $this->trailingComment($entry->rawValue);
     }
@@ -139,7 +139,7 @@ final readonly class EnvFileCipher
      * Single quotes are literal; double quotes are used only when the
      * value contains a single quote or a line break.
      */
-    private function quote(string $value): string
+    private function quote(#[\SensitiveParameter] string $value): string
     {
         if (!str_contains($value, "'") && !str_contains($value, "\n") && !str_contains($value, "\r")) {
             return "'" . $value . "'";
@@ -157,7 +157,7 @@ final readonly class EnvFileCipher
     /**
      * True when DotenvParser would interpolate something in this raw value.
      */
-    private function hasReference(string $rawValue): bool
+    private function hasReference(#[\SensitiveParameter] string $rawValue): bool
     {
         if ($rawValue === '' || $rawValue[0] === "'") {
             return false;
@@ -195,7 +195,7 @@ final readonly class EnvFileCipher
     /**
      * Returns ` # comment` written after the value, so it survives a rewrite.
      */
-    private function trailingComment(string $rawValue): string
+    private function trailingComment(#[\SensitiveParameter] string $rawValue): string
     {
         $first = $rawValue[0] ?? '';
 
@@ -210,7 +210,7 @@ final readonly class EnvFileCipher
         return preg_match(pattern: '/\s+#.*\z/', subject: $rawValue, matches: $matches) === 1 ? $matches[0] : '';
     }
 
-    private function closingDoubleQuote(string $rawValue): int|false
+    private function closingDoubleQuote(#[\SensitiveParameter] string $rawValue): int|false
     {
         $length = strlen($rawValue);
 

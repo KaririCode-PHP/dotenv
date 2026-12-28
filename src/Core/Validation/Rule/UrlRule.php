@@ -34,7 +34,7 @@ use KaririCode\Dotenv\Contract\ValidationRule;
 final readonly class UrlRule implements ValidationRule
 {
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }

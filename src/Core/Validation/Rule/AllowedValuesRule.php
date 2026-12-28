@@ -39,7 +39,7 @@ final readonly class AllowedValuesRule implements ValidationRule
     ) {}
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return in_array(needle: $value, haystack: $this->allowed, strict: true);
     }

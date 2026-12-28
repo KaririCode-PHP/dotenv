@@ -36,7 +36,7 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
 final readonly class UrlNormalizerProcessor implements VariableProcessor
 {
     #[\Override]
-    public function process(string $rawValue, mixed $typedValue): string
+    public function process(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] mixed $typedValue): string
     {
         return rtrim($rawValue, '/') . '/';
     }

@@ -28,7 +28,7 @@ use KaririCode\Dotenv\Contract\TypeCaster;
 final readonly class IntegerCaster implements TypeCaster
 {
     #[\Override]
-    public function cast(string $value): int
+    public function cast(#[\SensitiveParameter] string $value): int
     {
         return (int) $value;
     }

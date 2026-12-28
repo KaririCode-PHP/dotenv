@@ -61,7 +61,7 @@ final readonly class Encryptor
      *
      * @throws ConfigurationException When the key is not 256 bits.
      */
-    public function __construct(string $key)
+    public function __construct(#[\SensitiveParameter] string $key)
     {
         if (preg_match('/\A[0-9a-fA-F]{64}\z/', $key) === 1) {
             $key = (string) hex2bin($key);
@@ -77,7 +77,7 @@ final readonly class Encryptor
     /**
      * @throws EncryptionException When OpenSSL rejects the operation.
      */
-    public function encrypt(string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         $nonce = random_bytes(self::NONCE_LENGTH);
         $tag = '';
@@ -107,7 +107,7 @@ final readonly class Encryptor
      *
      * @throws EncryptionException On malformed payloads, a wrong key or tampering.
      */
-    public function decrypt(string $payload): string
+    public function decrypt(#[\SensitiveParameter] string $payload): string
     {
         if (!self::isEncrypted($payload)) {
             return $payload;

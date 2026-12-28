@@ -36,7 +36,7 @@ final readonly class TrimProcessor implements VariableProcessor
     ) {}
 
     #[\Override]
-    public function process(string $rawValue, mixed $typedValue): string
+    public function process(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] mixed $typedValue): string
     {
         return trim($rawValue, $this->characters);
     }

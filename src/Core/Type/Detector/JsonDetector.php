@@ -43,7 +43,7 @@ final readonly class JsonDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         $trimmed = trim($value);
 

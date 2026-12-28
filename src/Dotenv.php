@@ -552,11 +552,11 @@ final class Dotenv
         return new InterpolationContext(
             inherited: $inherited,
             locked: $this->configuration->loadMode === LoadMode::SkipExisting ? $this->preExistingEnvironment() : [],
-            valueFilter: $encryptor === null ? null : static fn(string $value): string => $encryptor->decrypt($value),
+            valueFilter: $encryptor === null ? null : static fn(#[\SensitiveParameter] string $value): string => $encryptor->decrypt($value),
         );
     }
 
-    private function setVariable(string $name, string $sourceValue, string $source, bool $derivedFromEncrypted = false): void
+    private function setVariable(string $name, #[\SensitiveParameter] string $sourceValue, string $source, bool $derivedFromEncrypted = false): void
     {
         if (!$this->accepts($name)) {
             return;
@@ -615,7 +615,7 @@ final class Dotenv
     }
 
     /** Copies a loaded value into the superglobals and process environment the configuration names. */
-    private function publish(string $name, string $value): void
+    private function publish(string $name, #[\SensitiveParameter] string $value): void
     {
         if ($this->configuration->populateEnv) {
             $_ENV[$name] = $value;
@@ -735,7 +735,7 @@ final class Dotenv
         return preg_match($regex, $name) === 1;
     }
 
-    private function applyProcessors(string $name, string $value, mixed $typedValue): mixed
+    private function applyProcessors(string $name, #[\SensitiveParameter] string $value, #[\SensitiveParameter] mixed $typedValue): mixed
     {
         foreach ($this->processors as [$pattern, $processor]) {
             if ($this->matchGlob($pattern, $name)) {

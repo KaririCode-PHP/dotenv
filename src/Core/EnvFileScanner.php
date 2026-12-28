@@ -47,7 +47,7 @@ final readonly class EnvFileScanner
     /**
      * @return list<EnvEntry>
      */
-    public function scan(string $content): array
+    public function scan(#[\SensitiveParameter] string $content): array
     {
         $lines = explode("\n", str_replace(search: ["\r\n", "\r"], replace: "\n", subject: $content));
         $lineCount = count($lines);
@@ -107,7 +107,7 @@ final readonly class EnvFileScanner
      * True when the fragment contains an unescaped `"` — the parser's rule:
      * a backslash escapes the next character on the same line.
      */
-    private function closesDoubleQuote(string $fragment): bool
+    private function closesDoubleQuote(#[\SensitiveParameter] string $fragment): bool
     {
         $length = strlen($fragment);
 

@@ -162,6 +162,7 @@ rule of this section a tool can check.
 | File encryption fidelity | `EnvFileCipher` guarantees the application loads identical values before and after `encrypt`/`decrypt`. |
 | `.env.example` generation | Names only; multiline values are dropped entirely. |
 | Terminal output | `debug` masks encrypted values, and values that refer to one, unless `--reveal`. |
+| Stack traces | Parameters that receive a value, a file's content or a key carry `#[\SensitiveParameter]`. |
 | Path safety | Environment names must match `[A-Za-z0-9][A-Za-z0-9_-]*` before they become file names. |
 
 ---

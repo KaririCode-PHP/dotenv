@@ -39,7 +39,7 @@ final readonly class BetweenRule implements ValidationRule
     ) {}
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         if (!is_numeric($value)) {
             return false;

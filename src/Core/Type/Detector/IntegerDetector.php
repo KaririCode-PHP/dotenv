@@ -43,7 +43,7 @@ final readonly class IntegerDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         if ($value === '' || $value === '-' || $value === '+') {
             return null;

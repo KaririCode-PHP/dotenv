@@ -52,7 +52,7 @@ final readonly class KeyPair
     /**
      * @throws ConfigurationException When the key is not 64 hex characters.
      */
-    public static function fromPrivateKey(string $privateKey): self
+    public static function fromPrivateKey(#[\SensitiveParameter] string $privateKey): self
     {
         if (preg_match('/\A[0-9a-fA-F]{64}\z/', $privateKey) !== 1) {
             throw ConfigurationException::invalidPrivateKey();

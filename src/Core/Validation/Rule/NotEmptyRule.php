@@ -34,7 +34,7 @@ use KaririCode\Dotenv\Contract\ValidationRule;
 final readonly class NotEmptyRule implements ValidationRule
 {
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return trim($value) !== '';
     }
