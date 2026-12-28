@@ -8,6 +8,7 @@ use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Schema\SchemaParser;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +43,43 @@ final class SchemaDirectivesTest extends TestCase
             ],
             $schema,
         );
+    }
+
+    /**
+     * A header the parser did not know left its rules to the section above it,
+     * where they replaced the real ones.
+     *
+     * @return iterable<string, array{string, array<string, array<string, string>>}>
+     */
+    public static function headers(): iterable
+    {
+        yield 'with a dot' => ['[DB.PORT]', ['DB.PORT' => ['type' => 'string']]];
+        yield 'with a hyphen' => ['[DB-PORT]', ['DB-PORT' => ['type' => 'string']]];
+        yield 'with spaces inside the brackets' => ['[ DB_PORT ]', ['DB_PORT' => ['type' => 'string']]];
+        yield 'with a comment' => ['[DB_PORT] # the database', ['DB_PORT' => ['type' => 'string']]];
+        yield 'with an INI comment' => ['[DB_PORT];the database', ['DB_PORT' => ['type' => 'string']]];
+        yield 'not closed' => ['[DB_PORT', []];
+        yield 'empty' => ['[]', []];
+        yield 'starting with a digit' => ['[1DB]', []];
+        yield 'with text after it' => ['[DB_PORT] text', []];
+    }
+
+    /** @param array<string, array<string, string>> $section */
+    #[DataProvider('headers')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aHeaderNeverLeavesItsRulesToTheSectionAbove(string $header, array $section): void
+    {
+        $schema = new SchemaParser()->parse("[APP_PORT]\nrequired = true\ntype = integer\n{$header}\ntype = string");
+
+        self::assertSame(['APP_PORT' => ['required' => 'true', 'type' => 'integer'], ...$section], $schema);
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aRequiredNameNoFileCanSetIsReported(): void
+    {
+        self::assertSame(['DB-PORT is required but not defined.'], $this->errorsOf("[DB-PORT]\nrequired = true", []));
     }
 
     /**

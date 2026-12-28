@@ -15,6 +15,9 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ### Fixed
 
+- A schema header such as `[DB.PORT]`, `[ DB_PORT ]` or `[DB_PORT] # note` starts
+  its own section. Its rules went to the section above and replaced the real
+  ones, so a wrong value could pass. Rules that were never applied now are.
 - `NAME= # text` is an empty value with a comment, as SPEC-002 §7 says. It loaded
   `# text`, so a secret left empty passed `required` and `notEmpty`. Quote a
   value that starts with a space and `#`.

@@ -67,7 +67,7 @@ application; the threat model above gives the reasoning. Requirement texts:
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
-| V2.2.1 input validation | 1 | the schema and `EnvironmentValidator` check presence, type, allowed values, ranges and patterns; allow and deny lists limit which names load; syntax errors stop the load with file and line | declare a schema for every variable the application reads | `schemaValidationFails`, `allowedValuesFails`, `allowListFilters`, `denyListFilters` |
+| V2.2.1 input validation | 1 | the schema and `EnvironmentValidator` check presence, type, allowed values, ranges and patterns; allow and deny lists limit which names load; syntax errors stop the load with file and line | declare a schema for every variable the application reads | `schemaValidationFails`, `aHeaderNeverLeavesItsRulesToTheSectionAbove`, `allowedValuesFails`, `allowListFilters`, `denyListFilters` |
 | V5.3.2 file paths from trusted data | 1 | an environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, wherever it comes from | — | `anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
 | V11.2.1 validated implementations | 2 | encryption runs through OpenSSL (`openssl_encrypt`, `openssl_decrypt`) | ship ext-openssl where values are encrypted | `EncryptorTest` |
 | V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | AES-256-GCM with a 256-bit key; keys of another length are refused | — | `encryptDecryptRoundTrip`, `invalidKeyLengthThrows`, `fromPrivateKeyRejectsInvalidLength` |

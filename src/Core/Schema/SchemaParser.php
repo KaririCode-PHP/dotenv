@@ -44,7 +44,9 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  * - `default = value` (informational — actual default injection is out of scope)
  *
  * Preconditions: the schema is INI-like text with one section per variable;
- * unknown directives are ignored, unknown types are rejected when applied.
+ * unknown directives are ignored, unknown types are rejected when applied. A
+ * line that starts with `[` always ends the section above it; when it is not a
+ * valid header, the directives after it are ignored.
  *
  * Thread-safety: stateless; one instance serves every caller.
  *
@@ -88,6 +90,9 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  */
 final readonly class SchemaParser
 {
+    /** `[NAME]`, with an optional comment after it. */
+    private const string HEADER_PATTERN = '/\A\[\s*([A-Za-z_][^\]\s]*)\s*\]\s*(?:[#;].*)?\z/';
+
     /**
      * Parses a schema file and returns structured rules per variable.
      *
@@ -106,10 +111,11 @@ final readonly class SchemaParser
                 continue;
             }
 
-            // Section header: [VAR_NAME]
-            if (preg_match(pattern: '/^\[([A-Za-z_][A-Za-z0-9_]*)\]\z/', subject: $line, matches: $matches) === 1) {
-                $currentSection = $matches[1];
-                $schema[$currentSection] ??= [];
+            // Section header: [VAR_NAME]. An invalid one never leaves its directives to the section above it.
+            if ($line[0] === '[') {
+                $currentSection = preg_match(pattern: self::HEADER_PATTERN, subject: $line, matches: $matches) === 1 ? $matches[1] : null;
+                $schema += $currentSection === null ? [] : [$currentSection => []];
+
                 continue;
             }
 
