@@ -8,6 +8,7 @@ use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -48,6 +49,7 @@ final class CliTest extends IntegrationTestCase
         );
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function decryptWithWrongKeyExitsOneWithACleanMessage(): void
     {
@@ -72,6 +74,7 @@ final class CliTest extends IntegrationTestCase
         self::assertSame("# keys\nAPP=\nRSA_KEY=\n", file_get_contents($this->fixturesDir . '/.env.example'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function debugMasksEncryptedValuesUnlessRevealed(): void
     {
@@ -89,6 +92,7 @@ final class CliTest extends IntegrationTestCase
         self::assertStringContainsString("'hunter2'", $revealed);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function debugMasksEveryValueBuiltFromAnEncryptedOne(): void
     {
@@ -124,6 +128,7 @@ final class CliTest extends IntegrationTestCase
         self::assertStringContainsString("'again user:hunter2@db'", $revealed);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function debugFollowsTheDefinitionThatIsInForce(): void
     {

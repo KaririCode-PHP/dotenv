@@ -13,6 +13,7 @@ use KaririCode\Dotenv\Exception\ImmutableException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -49,6 +50,7 @@ final class ProcessEnvironmentTest extends IntegrationTestCase
         self::assertSame('production', $dotenv->environment());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother(): void
     {
@@ -60,6 +62,7 @@ final class ProcessEnvironmentTest extends IntegrationTestCase
         new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite))->bootEnv();
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anInvalidNameFromAFileIsRejected(): void
     {
@@ -222,6 +225,7 @@ final class ProcessEnvironmentTest extends IntegrationTestCase
         self::assertSame('s3cr3t', $dotenv->get('SECRET'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aKeyFromTheProcessEnvironmentAloneIsUsed(): void
     {
@@ -237,6 +241,7 @@ final class ProcessEnvironmentTest extends IntegrationTestCase
 
     // ── Pre-existing variables ───────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting(): void
     {

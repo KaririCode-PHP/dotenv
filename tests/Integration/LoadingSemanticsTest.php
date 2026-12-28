@@ -11,6 +11,7 @@ use KaririCode\Dotenv\Exception\DotenvException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -86,6 +87,7 @@ final class LoadingSemanticsTest extends IntegrationTestCase
         self::assertFalse($dotenv->debug()['PLAIN']['encrypted']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function rejectsUnsafeEnvironmentNames(): void
     {

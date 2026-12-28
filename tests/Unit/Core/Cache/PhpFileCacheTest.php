@@ -6,6 +6,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Cache;
 
 use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
 use KaririCode\Dotenv\Core\Cache\PhpFileCache;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -95,6 +96,7 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($this->tempDir . '/nonexistent.php'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function loadReturnsNullWhenASourceChanges(): void
     {
@@ -107,6 +109,7 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function loadReturnsNullWhenAnAbsentSourceAppears(): void
     {
@@ -119,6 +122,7 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function loadRejectsTheLegacyFormat(): void
     {
@@ -128,6 +132,7 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function loadRejectsMalformedPayloads(): void
     {

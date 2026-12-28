@@ -18,6 +18,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   analysis scope for source, CLI and tests.
 - Verify DevKit tag and artifact provenance in CI. Remove the abandoned
   cognitive complexity engineering dependency.
+- The tests of the security controls form the `fail-closed` group, which
+  `composer security` runs.
 
 ### Documentation
 

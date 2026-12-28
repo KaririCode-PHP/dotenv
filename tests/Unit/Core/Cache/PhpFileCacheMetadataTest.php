@@ -8,6 +8,7 @@ use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
 use KaririCode\Dotenv\Core\Cache\PhpFileCache;
 use KaririCode\Dotenv\Exception\CacheException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -87,6 +88,7 @@ final class PhpFileCacheMetadataTest extends TestCase
         yield 'hash of other files' => ['source_hash', str_repeat('0', 64)];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('brokenFields')]
     public function aFileWithOneBrokenFieldIsIgnored(string $field, mixed $value): void
@@ -113,6 +115,7 @@ final class PhpFileCacheMetadataTest extends TestCase
         self::assertNull($snapshot->requestedEnvironment);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aFileThatIsNotACacheDocumentIsIgnored(): void
     {

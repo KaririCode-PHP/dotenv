@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Validation;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -331,6 +332,7 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Regression ───────────────────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidRegexIsAConfigurationErrorNotAWarning(): void
     {

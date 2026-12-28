@@ -6,6 +6,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Core\Security\KeyPair;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -40,6 +41,7 @@ final class KeyPairTest extends TestCase
         self::assertSame($original->publicId, $restored->publicId);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function fromPrivateKeyRejectsInvalidLength(): void
     {
@@ -48,6 +50,7 @@ final class KeyPairTest extends TestCase
         KeyPair::fromPrivateKey('abcdef');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function fromPrivateKeyRejectsNonHex(): void
     {

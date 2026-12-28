@@ -71,7 +71,7 @@ application; the threat model above gives the reasoning. Requirement texts:
 | V5.3.2 file paths from trusted data | 1 | an environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, wherever it comes from | — | `anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
 | V11.2.1 validated implementations | 2 | encryption runs through OpenSSL (`openssl_encrypt`, `openssl_decrypt`) | ship ext-openssl where values are encrypted | `EncryptorTest` |
 | V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | AES-256-GCM with a 256-bit key; keys of another length are refused | — | `testEncryptDecryptRoundTrip`, `testInvalidKeyLengthThrows`, `testFromPrivateKeyRejectsInvalidLength` |
-| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key, a tampered value and a short payload all fail, never with a wrong plaintext | — | `testWrongKeyFailsDecryption`, `testCorruptedPayloadThrows`, `aPayloadThatIsNotBase64OrTooShortIsMalformed` |
+| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key, a tampered value and a short payload all fail, never with a wrong plaintext | — | `testWrongKeyFailsDecryption`, `testCorruptedPayloadThrows`, `anAlteredPayloadIsRefusedWithTheRightKey`, `aPayloadThatIsNotBase64OrTooShortIsMalformed` |
 | V11.5.1 CSPRNG | 2 | keys (256 bits) and nonces (96 bits, one per value) come from `random_bytes()` | — | `testDifferentNoncesProduceDifferentCiphertexts` |
 | V13.3.1, V13.3.2 secrets management | 2 | values can be committed as `encrypted:`; `encrypt` changes no value the application loads and leaves references alone; the key comes from the configuration or from `DOTENV_PRIVATE_KEY` in the process environment | keep `DOTENV_PRIVATE_KEY` in the deployment's secret store and give it only to the process that boots | `testEncryptingNeverChangesWhatTheApplicationLoads`, `valuesThatInterpolateAreLeftAsWritten`, `aKeyFromTheProcessEnvironmentAloneIsUsed` |
 | V14.2.4 sensitive data controls | 2 | with a key set, the cache stores every value encrypted, interpolated ones included, and a cache written with a key is ignored without one; a stale or malformed cache is never served; `example:generate` copies names only and the CLI masks encrypted values, and values that refer to one, unless `--reveal` | restrict read and write access to `.env*` files and to the cache file, which is PHP the loader includes | `testCacheNeverStoresPlaintextWhenAKeyIsConfigured`, `testEncryptedCacheIsIgnoredWithoutAKey`, `testBootEnvCacheIsInvalidatedWhenACascadeFileChanges`, `aFileWithOneBrokenFieldIsIgnored`, `testDebugMasksEncryptedValuesUnlessRevealed`, `debugMasksEveryValueBuiltFromAnEncryptedOne`, `testExampleGenerateNeverCopiesMultilineBodies` |
@@ -91,7 +91,8 @@ application; the threat model above gives the reasoning. Requirement texts:
   runtime lock and the toolchain lock (`.kcode/composer.lock`) for
   advisories, and scans the tree for secrets with `kcode secret:scan`,
   which has no allow marker: a test sample that would read as a
-  credential is split at the URL scheme or built from two literals.
+  credential is split at the URL scheme or built from two literals. It
+  ends with the fail-closed tests.
 - `composer sbom` writes a CycloneDX 1.5 document; CI keeps it as a build
   artifact.
 - The toolchain is pinned in `devkit.php`; CI installs kcode with a verified

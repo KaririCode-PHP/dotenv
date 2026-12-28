@@ -24,6 +24,7 @@ use KaririCode\Dotenv\Core\Type\Detector\NullDetector;
 use KaririCode\Dotenv\Core\Validation\Rule\BetweenRule;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -105,6 +106,7 @@ final class DocumentedValuesTest extends TestCase
         self::assertFalse($rule->passes('10.5'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aPayloadThatIsNotBase64OrTooShortIsMalformed(): void
     {

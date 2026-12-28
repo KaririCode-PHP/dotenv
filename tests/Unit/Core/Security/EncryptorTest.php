@@ -7,6 +7,8 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -74,6 +76,7 @@ final class EncryptorTest extends TestCase
         self::assertSame($plaintext, $encryptor->decrypt($enc2));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function wrongKeyFailsDecryption(): void
     {
@@ -89,6 +92,30 @@ final class EncryptorTest extends TestCase
         $encryptor2->decrypt($encrypted);
     }
 
+    /** @return iterable<string, array{int}> */
+    public static function payloadBytes(): iterable
+    {
+        yield 'nonce' => [0];
+        yield 'ciphertext' => [12];
+        yield 'tag' => [-1];
+    }
+
+    #[DataProvider('payloadBytes')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function anAlteredPayloadIsRefusedWithTheRightKey(int $offset): void
+    {
+        $encryptor = new Encryptor($this->hexKey);
+        $payload = (string) base64_decode(substr($encryptor->encrypt('secret'), strlen('encrypted:')), true);
+        $payload[$offset] = $payload[$offset] ^ "\x01";
+
+        $this->expectException(EncryptionException::class);
+        $this->expectExceptionMessage('[ENV_2752]');
+
+        $encryptor->decrypt('encrypted:' . base64_encode($payload));
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function corruptedPayloadThrows(): void
     {
@@ -99,6 +126,7 @@ final class EncryptorTest extends TestCase
         $encryptor->decrypt('encrypted:' . base64_encode('short'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidKeyLengthThrows(): void
     {

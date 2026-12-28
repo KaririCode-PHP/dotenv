@@ -20,6 +20,7 @@ use KaririCode\Dotenv\Exception\ParseException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Exception\CodeBlock;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -239,6 +240,7 @@ final class ExceptionCatalogTest extends TestCase
         self::assertSame(['Unknown type "uuid" for ID.'], ValidationException::schemaViolation('Unknown type "uuid" for ID.')->errors());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function controlCharactersInANameCannotForgeALogLine(): void
     {
