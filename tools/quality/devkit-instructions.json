@@ -3,11 +3,11 @@
     "php_version": "8.4.28",
     "lanes": {
         "dotenv-resolve/jit": {
-            "instructions": 368242,
+            "instructions": 364640,
             "ratio": null
         },
         "dotenv-resolve/opcache": {
-            "instructions": 855647,
+            "instructions": 866292,
             "ratio": null
         }
     }

@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Validation;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -186,7 +187,7 @@ final class EnvironmentValidatorTest extends TestCase
     #[Test]
     public function matchesRegexPasses(): void
     {
-        $v = $this->makeValidator(['KEY' => 'abcdef0123456789abcdef0123456789']);
+        $v = $this->makeValidator(['KEY' => str_repeat('ab', 16)]);
         $v->matchesRegex('KEY', '/\A[a-f0-9]{32}\z/')->assert();
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
@@ -331,6 +332,7 @@ final class EnvironmentValidatorTest extends TestCase
 
     // ── Regression ───────────────────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidRegexIsAConfigurationErrorNotAWarning(): void
     {

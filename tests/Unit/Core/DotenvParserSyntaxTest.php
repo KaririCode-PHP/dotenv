@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\InterpolationContext;
 use KaririCode\Dotenv\Exception\ParseException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -72,6 +73,16 @@ final class DotenvParserSyntaxTest extends TestCase
         self::assertSame(
             ['A' => 'value', 'B' => 'value#kept', 'C' => '#kept'],
             $this->parser->parse("A=value \t # comment # more\nB=value#kept\nC=#kept"),
+        );
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCommentAfterAnEmptyValueIsNotTheValue(): void
+    {
+        self::assertSame(
+            ['A' => '', 'B' => '', 'C' => '', 'D' => '# kept'],
+            $this->parser->parse("A= # set in production\nB = \t#note\nexport C=  # use \${A}\nD=\"# kept\""),
         );
     }
 

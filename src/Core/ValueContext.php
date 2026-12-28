@@ -41,7 +41,7 @@ final readonly class ValueContext
     ) {}
 
     /** The value with its references interpolated and escaped dollars restored. */
-    public function expand(string $value): string
+    public function expand(#[\SensitiveParameter] string $value): string
     {
         return ($this->expander)($value);
     }

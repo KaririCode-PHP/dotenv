@@ -37,13 +37,16 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  * - `required = true|false`
  * - `type = string|integer|boolean|numeric|email|url`
  * - `notEmpty = true`
- * - `min = N` / `max = N` (numeric range, requires type=integer or type=numeric)
+ * - `min = N` and `max = N` (closed numeric range; with only one of the two, no
+ *   range is checked)
  * - `allowed = val1, val2, val3`
  * - `regex = /pattern/`
  * - `default = value` (informational — actual default injection is out of scope)
  *
  * Preconditions: the schema is INI-like text with one section per variable;
- * unknown directives are ignored, unknown types are rejected when applied.
+ * unknown directives are ignored, unknown types are rejected when applied. A
+ * line that starts with `[` always ends the section above it; when it is not a
+ * valid header, the directives after it are ignored.
  *
  * Thread-safety: stateless; one instance serves every caller.
  *
@@ -51,8 +54,32 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  *
  * Example:
  *
- *     $parser = new SchemaParser();
- *     $parser->applyToValidator($parser->parse((string) file_get_contents('.env.schema')), $dotenv->validate());
+ * ```php
+ * use KaririCode\Dotenv\Core\Schema\SchemaParser;
+ * use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+ * use KaririCode\Dotenv\Exception\ValidationException;
+ *
+ * $schema = <<<'SCHEMA'
+ *     [DB_PORT]
+ *     required = true
+ *     type = integer
+ *     min = 1
+ *     max = 65535
+ *     SCHEMA;
+ *
+ * $validator = new EnvironmentValidator(static fn(string $name): string => '70000');
+ * $parser = new SchemaParser();
+ * $parser->applyToValidator($parser->parse($schema), $validator);
+ *
+ * try {
+ *     $validator->assert();
+ * } catch (ValidationException $e) {
+ *     $refused = $e->errors();
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === ['DB_PORT must be between 1 and 65535.']);
+ * ```
  *
  * References: SPEC-006, ADR-008. ARFA 1.3 P5: every rule reported in one
  * pass.
@@ -63,6 +90,9 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  */
 final readonly class SchemaParser
 {
+    /** `[NAME]`, with an optional comment after it. */
+    private const string HEADER_PATTERN = '/\A\[\s*([A-Za-z_][^\]\s]*)\s*\]\s*(?:[#;].*)?\z/';
+
     /**
      * Parses a schema file and returns structured rules per variable.
      *
@@ -81,10 +111,11 @@ final readonly class SchemaParser
                 continue;
             }
 
-            // Section header: [VAR_NAME]
-            if (preg_match(pattern: '/^\[([A-Za-z_][A-Za-z0-9_]*)\]\z/', subject: $line, matches: $matches) === 1) {
-                $currentSection = $matches[1];
-                $schema[$currentSection] ??= [];
+            // Section header: [VAR_NAME]. An invalid one never leaves its directives to the section above it.
+            if ($line[0] === '[') {
+                $currentSection = preg_match(pattern: self::HEADER_PATTERN, subject: $line, matches: $matches) === 1 ? $matches[1] : null;
+                $schema += $currentSection === null ? [] : [$currentSection => []];
+
                 continue;
             }
 

@@ -2,7 +2,7 @@
 
 Part of the KaririCode Framework. Security baseline: OWASP ASVS 5.0, target
 level 2 (`extra.kariricode.asvs` in `composer.json`), KaririCode
-Specification V4.3.3 §20–§24 and §32.
+Specification V4.11.0 §20–§24 and §32.
 
 ## Policy boundaries
 
@@ -22,6 +22,24 @@ applicable law. This policy is not permission to test any system.
 E-mail [security@kariricode.org](mailto:security@kariricode.org) with a description, the affected
 version and a minimal reproduction. Do not open a public issue for
 vulnerabilities.
+
+## Risk-based remediation targets
+
+For supported releases, a confirmed vulnerability in this package, in a runtime
+dependency or in the tools that build a release is corrected within these
+calendar days, counted from the day its severity is confirmed (ASVS 5.0 V15.1.1):
+
+| Priority | Remediation target |
+|---|---|
+| Critical or actively exploited | Immediate triage; within 7 days |
+| High | Within 30 days |
+| Medium | Within 90 days |
+| Low | Within 180 days |
+
+They are targets, not guarantees. Specification §24.6 applies as well: a report is
+acknowledged within 7 days and triaged within 14, in private, and disclosure is
+coordinated. A stricter deadline of another policy comes first. An exception
+records its reason, the mitigation, an owner and an expiry date.
 
 ## Supported Versions
 
@@ -49,14 +67,14 @@ cache file (PHP array, values encrypted when a key is set) ◄── Environment
 | Threat | Control in this package | Residual risk | ASVS 5.0 |
 |---|---|---|---|
 | Secrets committed to the repository | Values can be stored as `encrypted:` (AES-256-GCM, a random 96-bit nonce per value); the CLI's `encrypt` changes no value the application loads and skips values with references, which encryption would freeze (ADR-004) | The key itself must stay out of the repository: `DOTENV_PRIVATE_KEY` belongs to the deployment's secret store | V11 Cryptography, V13 Configuration |
-| A tampered or corrupted encrypted value | The GCM tag is verified on every decryption; a failure is `EncryptionException` (ENV_2751, ENV_2752), never a wrong plaintext | A wrong key and a tampered value fail alike, on purpose | V11 Cryptography |
-| Plaintext secrets in the cache file | With a key configured, `dumpCache()` stores every value encrypted, including values interpolated from secrets; a cache written with a key is ignored without one (ADR-005) | Without a key the cache holds plaintext, like the `.env` files it replaces: protect both with file permissions | V14 Data Protection |
+| A tampered or corrupted encrypted value | The GCM tag is verified on every decryption; a failure is `EncryptionException` (ENV_2751, ENV_2752), never a wrong plaintext | A wrong key and a tampered value fail alike, on purpose. The name of the variable is not authenticated: who can write the file can swap two encrypted values, or replace one with plain text | V11 Cryptography |
+| Plaintext secrets in the cache file | With a key configured, `dumpCache()` stores every value encrypted, including values interpolated from secrets; a cache written with a key is ignored without one (ADR-005) | Without a key the cache holds plaintext, like the `.env` files it replaces, and gets the default permissions of the process, not those of `.env`: protect both with file permissions | V14 Data Protection |
 | A stale or foreign cache served as configuration | The cache records every file of the cascade, present or absent, with path, mtime, size and inode, plus the strategy and the requested environment; any mismatch, and any malformed field, falls back to parsing (ADR-005) | An in-place edit within the same second that keeps size and inode is not seen; deploy tools that replace files change the inode | V13 Configuration |
-| Secrets in exception messages and logs | Messages name variables and files, never values, keys or payloads; the exception base escapes control and bidirectional characters, so a crafted name cannot forge a log line (ADR-010) | `debug()` returns raw values by design, for the application's own introspection; the CLI's `debug` masks encrypted values unless `--reveal` | V16 Security Logging and Error Handling |
+| Secrets in exception messages and logs | Messages name variables and files, never values, keys or payloads; the exception base escapes control and bidirectional characters, so a crafted name cannot forge a log line (ADR-010) | `debug()` returns raw values by design, for the application's own introspection; the CLI's `debug` masks encrypted values, and values that refer to one, also when the process supplies the value of that name, unless `--reveal`. When PHP's `zend.exception_ignore_args` is off, its default without a `php.ini`, a stack trace hides the arguments of this package's methods (`#[\SensitiveParameter]`), not those of your processors and rules or of PHP's functions; a tool that dumps the objects among the arguments (`getTrace()`) still finds the lines of the file in them | V16 Security Logging and Error Handling |
 | Secret material copied by tooling | `example:generate` writes names only and drops multiline values entirely | Values the operator pastes into an example by hand | V14 Data Protection |
 | Path traversal through the environment name | An environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, whether it comes from the argument, the configuration, `APP_ENV` in the process or `APP_ENV` in a file (ADR-007) | None known | V5 File Handling |
 | A file silently replacing the deployment's environment | `LoadMode::Immutable`, the default, refuses a file value for a variable the process already defines (ENV_2711); `SkipExisting` keeps the process value and makes references see it (ADR-006) | `Overwrite` replaces process values by design; choose it for local development only | V13 Configuration |
-| Malformed `.env` content | Syntax errors are `ParseException` with the file and line, never a partial load; allow and deny lists limit which names are loaded | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | V2 Validation and Business Logic |
+| Malformed `.env` content | Syntax errors are `ParseException` with the file and line, and no variable of the load is published; allow and deny lists limit which names are loaded | A denied variable is still visible to `${NAME}` references in the same file (SPEC-001 §10) | V2 Validation and Business Logic |
 
 ## ASVS 5.0 requirement map
 
@@ -67,18 +85,18 @@ application; the threat model above gives the reasoning. Requirement texts:
 
 | Requirement | Level | What the package does | Left to the application | Evidence |
 |---|---|---|---|---|
-| V2.2.1 input validation | 1 | the schema and `EnvironmentValidator` check presence, type, allowed values, ranges and patterns; allow and deny lists limit which names load; syntax errors stop the load with file and line | declare a schema for every variable the application reads | `testSchemaValidationFails`, `testAllowedValuesFails`, `testAllowListFilters`, `testDenyListFilters` |
+| V2.2.1 input validation | 1 | the schema and `EnvironmentValidator` check presence, type, allowed values, ranges and patterns; allow and deny lists limit which names load; syntax errors stop the load with file and line | declare a schema for every variable the application reads | `schemaValidationFails`, `aHeaderNeverLeavesItsRulesToTheSectionAbove`, `allowedValuesFails`, `allowListFilters`, `denyListFilters` |
 | V5.3.2 file paths from trusted data | 1 | an environment name must match `[A-Za-z0-9][A-Za-z0-9_-]*` before it becomes part of a file name, wherever it comes from | — | `anInvalidNameFromAFileIsRejected`, `anInvalidProcessNameIsRejectedEvenWhenAFileNamesAnother` |
 | V11.2.1 validated implementations | 2 | encryption runs through OpenSSL (`openssl_encrypt`, `openssl_decrypt`) | ship ext-openssl where values are encrypted | `EncryptorTest` |
-| V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | AES-256-GCM with a 256-bit key; keys of another length are refused | — | `testEncryptDecryptRoundTrip`, `testInvalidKeyLengthThrows`, `testFromPrivateKeyRejectsInvalidLength` |
-| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key, a tampered value and a short payload all fail, never with a wrong plaintext | — | `testWrongKeyFailsDecryption`, `testCorruptedPayloadThrows`, `aPayloadThatIsNotBase64OrTooShortIsMalformed` |
-| V11.5.1 CSPRNG | 2 | keys (256 bits) and nonces (96 bits, one per value) come from `random_bytes()` | — | `testDifferentNoncesProduceDifferentCiphertexts` |
-| V13.3.1, V13.3.2 secrets management | 2 | values can be committed as `encrypted:`; `encrypt` changes no value the application loads and leaves references alone; the key comes from the configuration or from `DOTENV_PRIVATE_KEY` in the process environment | keep `DOTENV_PRIVATE_KEY` in the deployment's secret store and give it only to the process that boots | `testEncryptingNeverChangesWhatTheApplicationLoads`, `valuesThatInterpolateAreLeftAsWritten`, `aKeyFromTheProcessEnvironmentAloneIsUsed` |
-| V14.2.4 sensitive data controls | 2 | with a key set, the cache stores every value encrypted, interpolated ones included, and a cache written with a key is ignored without one; a stale or malformed cache is never served; `example:generate` copies names only and the CLI masks encrypted values unless `--reveal` | restrict read and write access to `.env*` files and to the cache file, which is PHP the loader includes | `testCacheNeverStoresPlaintextWhenAKeyIsConfigured`, `testEncryptedCacheIsIgnoredWithoutAKey`, `testBootEnvCacheIsInvalidatedWhenACascadeFileChanges`, `aFileWithOneBrokenFieldIsIgnored`, `testDebugMasksEncryptedValuesUnlessRevealed`, `testExampleGenerateNeverCopiesMultilineBodies` |
+| V11.2.3, V11.3.2 approved cipher, 128-bit security | 1–2 | AES-256-GCM with a 256-bit key; keys of another length are refused | — | `encryptDecryptRoundTrip`, `invalidKeyLengthThrows`, `fromPrivateKeyRejectsInvalidLength` |
+| V11.3.3 authenticated encryption | 2 | the GCM tag is checked on every decryption; a wrong key, a tampered value and a short payload all fail, never with a wrong plaintext | — | `wrongKeyFailsDecryption`, `corruptedPayloadThrows`, `anAlteredPayloadIsRefusedWithTheRightKey`, `aPayloadThatIsNotBase64OrTooShortIsMalformed` |
+| V11.5.1 CSPRNG | 2 | keys (256 bits) and nonces (96 bits, one per value) come from `random_bytes()` | — | `differentNoncesProduceDifferentCiphertexts` |
+| V13.3.1, V13.3.2 secrets management | 2 | values can be committed as `encrypted:`; `encrypt` changes no value the application loads and leaves references alone; the key comes from the configuration or from `DOTENV_PRIVATE_KEY` in the process environment | keep `DOTENV_PRIVATE_KEY` in the deployment's secret store and give it only to the process that boots | `encryptingNeverChangesWhatTheApplicationLoads`, `valuesThatInterpolateAreLeftAsWritten`, `aKeyFromTheProcessEnvironmentAloneIsUsed` |
+| V14.2.4 sensitive data controls | 2 | with a key set, the cache stores every value encrypted, interpolated ones included, and a cache written with a key is ignored without one; a stale or malformed cache is never served; `example:generate` copies names only and the CLI masks encrypted values, and values that refer to one, also when the process supplies the value of that name, unless `--reveal` | restrict read and write access to `.env*` files and to the cache file, which is PHP the loader includes and is created with the default permissions | `cacheNeverStoresPlaintextWhenAKeyIsConfigured`, `encryptedCacheIsIgnoredWithoutAKey`, `bootEnvCacheIsInvalidatedWhenACascadeFileChanges`, `aFileWithOneBrokenFieldIsIgnored`, `debugMasksEncryptedValuesUnlessRevealed`, `debugMasksEveryValueBuiltFromAnEncryptedOne`, `debugMasksWhatTheProcessSuppliesForAnEncryptedName`, `exampleGenerateNeverCopiesMultilineBodies` |
 | V15.1.2 SBOM | 2 | `composer.lock` committed; `composer sbom` writes CycloneDX 1.5; `composer audit` covers both locks (see Supply Chain) | keep the application's own inventory | CI, `composer sbom` |
 | V16.4.1 log injection | 2 | the exception base escapes control and bidirectional characters, so a crafted name cannot forge a log line | — | `controlCharactersInANameCannotForgeALogLine` |
-| V16.5.1 generic error messages | 2 | messages name variables and files, never values, keys or payloads; the CLI reports a failed decryption without a trace | do not print `debug()` output, which holds raw values | `everyFactoryCarriesItsCodeFamilyAndMessage`, `testDecryptWithWrongKeyExitsOneWithACleanMessage` |
-| V16.5.3 fail securely | 2 | a syntax error, a failed decryption or, in `LoadMode::Immutable` (the default), a file value for a variable the process already defines stops the load: no partial configuration | leave `Immutable` on in production | `aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting`, `ProcessEnvironmentTest` |
+| V16.5.1 generic error messages | 2 | messages name variables and files, never values, keys or payloads; the CLI reports a failed decryption without a trace; the methods that receive a value or a key keep it out of stack traces | do not print `debug()` output, which holds raw values; set `zend.exception_ignore_args=On` | `everyFactoryCarriesItsCodeFamilyAndMessage`, `theLibrarysCallsShowNoValueAndNoKey`, `decryptWithWrongKeyExitsOneWithACleanMessage` |
+| V16.5.3 fail securely | 2 | a syntax error, a failed decryption or, in `LoadMode::Immutable` (the default), a file value for a variable the process already defines stops the load with an exception: `$_ENV`, `$_SERVER`, `putenv()` and `get()` keep what they held before it | let the exception end the boot, also the one of a schema, which is checked after the load; leave `Immutable` on in production | `aLoadThatFailsPublishesNothing`, `aFailedReloadKeepsTheValuesOfTheLoadBefore`, `aVariableOnlyTheProcessEnvironmentHoldsIsPreExisting`, `ProcessEnvironmentTest` |
 
 ## Supply Chain
 
@@ -91,13 +109,14 @@ application; the threat model above gives the reasoning. Requirement texts:
   runtime lock and the toolchain lock (`.kcode/composer.lock`) for
   advisories, and scans the tree for secrets with `kcode secret:scan`,
   which has no allow marker: a test sample that would read as a
-  credential is split at the URL scheme or built from two literals.
+  credential is split at the URL scheme or built from two literals. It
+  ends with the fail-closed tests.
 - `composer sbom` writes a CycloneDX 1.5 document; CI keeps it as a build
   artifact.
 - The toolchain is pinned in `devkit.php`; CI installs kcode with a verified
   checksum, pins every action by its full commit SHA and runs the
   dependency review on pull requests.
-- Release tags are created by the maintainer (Spec V4.3.3 §32).
+- Release tags are created by the maintainer (Spec V4.11.0 §32).
 
 ## Hardening checklist for applications
 
@@ -110,6 +129,8 @@ application; the threat model above gives the reasoning. Requirement texts:
 - Restrict read access to `.env*` files and to the cache file.
 - Leave `LoadMode::Immutable` on in production.
 - Do not log or print `debug()` output; it contains raw values.
+- Set `zend.exception_ignore_args=On` in production, as `php.ini-production` does:
+  without it a stack trace shows the values your own processors and rules receive.
 
 ## References
 

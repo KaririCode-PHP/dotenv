@@ -23,7 +23,15 @@ namespace KaririCode\Dotenv\Enum;
  *
  * Example:
  *
- *     $isPort = $dotenv->variables()['DB_PORT']->type === ValueType::Integer;
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\TypeSystem;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $types = new TypeSystem();
+ *
+ * assert($types->detect('5432') === ValueType::Integer);
+ * assert($types->cast('yes', ValueType::Boolean) === true);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1 and E-003: a pure enum.
  *

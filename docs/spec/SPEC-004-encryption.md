@@ -154,7 +154,7 @@ Value from the parser (or cache)
   → type detection → casting → processors → EnvironmentVariable
 ```
 
-- `EnvironmentVariable::$rawValue` holds the decrypted string, which is also what `$_ENV`/`$_SERVER` receive; `$encrypted` is `true` when the source stored the value encrypted. `debug()` reports it, and the CLI masks those values (SPEC-008).
+- `EnvironmentVariable::$rawValue` holds the decrypted string, which is also what `$_ENV`/`$_SERVER` receive; `$encrypted` is `true` when the source stored the value encrypted. `debug()` reports it. It is `false` for a value that refers to an encrypted one; the CLI masks both (SPEC-008).
 - **References to encrypted values receive the plaintext.** A same-file reference is decrypted through `InterpolationContext::$valueFilter`; a reference to an earlier file uses the already-decrypted value. A `DATABASE_URL` that interpolates `${DB_PASSWORD}` into its user information therefore works when `DB_PASSWORD` is encrypted.
 - **Cache:** with a key configured, `dumpCache()` stores every value encrypted, including plaintext derived from secrets (ADR-005).
 
@@ -192,6 +192,7 @@ If no encryption key is available, encrypted values remain as-is (the literal `e
 | Confidentiality | AES-256 encryption (256-bit key space) |
 | Integrity | GCM authentication tag (128-bit MAC) |
 | Nonce uniqueness | 96-bit random nonce per encryption (2⁹⁶ space) |
+| Name binding | None: the name of a variable is not authenticated. Who can write the file can swap two encrypted values, or replace one with plain text, and no error is raised |
 | No padding oracle | GCM is a streaming mode — no padding |
 | Key validation | Rejects keys ≠ 32 bytes at construction time |
 | Timing safety | `openssl_decrypt()` uses constant-time tag comparison internally |
@@ -215,5 +216,5 @@ A key of the wrong size is a `ConfigurationException` (Configuration family); a 
 Full behavior and real output: SPEC-008 §4.3, §4.4 and §4.9.
 
 - `keygen` — prints a new key and its 8-character ID.
-- `encrypt [file] [--key] [--output]` — encrypts each value exactly as the parser reads it, so the application loads identical values afterwards; values with `${VAR}`/`$VAR` references are skipped (encrypting them would freeze the reference); layout, comments and multiline values are preserved. Without `--key`, a new key is generated and printed.
+- `encrypt [file] [--key] [--output]` — encrypts each value exactly as the parser reads it, so the application loads identical values afterwards; values with `${VAR}`/`$VAR` references are skipped (encrypting them would freeze the reference); layout, comments and multiline values are preserved. The key is `--key`, else `DOTENV_PRIVATE_KEY`; with neither, a new one is generated and printed. A key that cannot read the values already encrypted is refused.
 - `decrypt [file] [--key] [--output]` — writes each plaintext in a quoting the parser reads back byte-for-byte; a wrong key leaves the file untouched and exits 1.

@@ -38,7 +38,9 @@ directive = value
 [NAME]
 ```
 
-Pattern: `[A-Za-z_][A-Za-z0-9_]*` enclosed in square brackets. Each section defines rules for one environment variable.
+A name in square brackets, optionally followed by a `#` or `;` comment: a letter or `_`, then any characters but whitespace and `]`, so a dotted name such as `[DB.PORT]` is one section. Each section defines rules for one environment variable.
+
+A line that starts with `[` always ends the section above it. When it is not a valid header, such as `[DB_PORT` or `[1DB]`, the directives after it are ignored, without an error. Before 5.1.2 a header with a dot, a hyphen, a space or a comment left its directives to the section above, where they replaced the real rules.
 
 ### 2.4 Directives
 
@@ -75,7 +77,7 @@ Applies the corresponding type validation rule.
 | Type | Validator Rule | Description |
 |---|---|---|
 | `string` | *(none)* | No additional validation — all values are strings. |
-| `integer` | `IsIntegerRule` | Must match `/\A[+-]?\d+\z/`. |
+| `integer` | `IsIntegerRule` | Must match `/\A[+-]?\d+\z/`. A number beyond the range of `int` passes, and `get()` returns it as a string: add `min` and `max`. |
 | `boolean` | `IsBooleanRule` | Must be true/false/1/0/yes/no/on/off. |
 | `numeric` | `IsNumericRule` | Must pass `is_numeric()`. |
 | `email` | `EmailRule` | Must pass `FILTER_VALIDATE_EMAIL`. |

@@ -8,8 +8,9 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 
 /**
- * Splits a separated value into a list of trimmed strings, dropping
- * empty items, so `HOSTS=a, b,,c` reads as `['a', 'b', 'c']`.
+ * Splits a separated value into a list of trimmed strings, so `HOSTS=a, b,,c`
+ * reads as `['a', 'b', '', 'c']`: an empty item is kept, and a blank value is an
+ * empty list.
  *
  * Preconditions: the separator is a non-empty string.
  *
@@ -19,7 +20,14 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $dotenv->addProcessor('ALLOWED_HOSTS', new CsvToArrayProcessor(','));
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\CsvToArrayProcessor;
+ *
+ * $hosts = new CsvToArrayProcessor()->process('shop.example.com, admin.example.com,', null);
+ *
+ * // every item is kept, the empty one after the last comma too
+ * assert($hosts === ['shop.example.com', 'admin.example.com', '']);
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *
@@ -46,7 +54,7 @@ final readonly class CsvToArrayProcessor implements VariableProcessor
      * @return list<string>
      */
     #[\Override]
-    public function process(string $rawValue, mixed $typedValue): array
+    public function process(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] mixed $typedValue): array
     {
         if (trim($rawValue) === '') {
             return [];

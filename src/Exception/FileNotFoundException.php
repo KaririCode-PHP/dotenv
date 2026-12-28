@@ -26,11 +26,21 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->load();
- *     } catch (FileNotFoundException $e) {
- *         $dotenv->safeLoad(); // or fail the boot
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Exception\FileNotFoundException;
+ *
+ * $dotenv = new Dotenv(sys_get_temp_dir(), null, 'missing-shop.env');
+ *
+ * try {
+ *     $dotenv->load();
+ * } catch (FileNotFoundException $e) {
+ *     $missing = (string) $e->path;
+ * }
+ *
+ * assert(isset($missing));
+ * assert(str_ends_with($missing, 'missing-shop.env'));
+ * ```
  *
  * References: ADR-007, ADR-010, ADR-012; Spec V4.3.3 §8.4 (NotFound family).
  * ARFA 1.3 P5: coded failures.

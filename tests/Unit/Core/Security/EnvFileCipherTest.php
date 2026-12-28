@@ -10,6 +10,7 @@ use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\EnvFileCipher;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -31,6 +32,7 @@ final class EnvFileCipherTest extends TestCase
      */
     public static function assignments(): iterable
     {
+        yield 'comment after an empty value' => ['V= # comment'];
         yield 'plain' => ['V=hello'];
         yield 'single quoted dollar' => ["V='pa\$word'"];
         yield 'escaped quotes and dollar' => ['V="say \"hi\" \$HOME"'];
@@ -110,6 +112,7 @@ final class EnvFileCipherTest extends TestCase
         self::assertSame(2, substr_count($encrypted, "\n") + 1);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function wrongKeyFailsWithSemanticException(): void
     {

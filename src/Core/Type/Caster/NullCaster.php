@@ -28,7 +28,7 @@ use KaririCode\Dotenv\Contract\TypeCaster;
 final readonly class NullCaster implements TypeCaster
 {
     #[\Override]
-    public function cast(string $value): null
+    public function cast(#[\SensitiveParameter] string $value): null
     {
         return null;
     }

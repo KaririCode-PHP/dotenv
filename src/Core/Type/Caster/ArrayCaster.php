@@ -35,7 +35,7 @@ final readonly class ArrayCaster implements TypeCaster
      * @throws ConversionException When the JSON is valid but not a list.
      */
     #[\Override]
-    public function cast(string $value): array
+    public function cast(#[\SensitiveParameter] string $value): array
     {
         // JSON allows whitespace around a value, so the raw string is decoded as it is.
         $decoded = json_decode(json: $value, associative: true, flags: JSON_THROW_ON_ERROR);

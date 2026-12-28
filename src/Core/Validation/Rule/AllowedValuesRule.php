@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new AllowedValuesRule(['local', 'production'])->passes('staging'); // false
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\AllowedValuesRule;
+ *
+ * $rule = new AllowedValuesRule(['local', 'production']);
+ *
+ * assert($rule->passes('production'));
+ * assert(!$rule->passes('Production'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
@@ -32,7 +39,7 @@ final readonly class AllowedValuesRule implements ValidationRule
     ) {}
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return in_array(needle: $value, haystack: $this->allowed, strict: true);
     }

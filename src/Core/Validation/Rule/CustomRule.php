@@ -17,7 +17,17 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new CustomRule(static fn(string $v): bool => str_starts_with($v, 'pgsql:'), '{name} must use pgsql.');
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\CustomRule;
+ *
+ * $rule = new CustomRule(
+ *     static fn(string $value): bool => str_starts_with($value, 'pgsql:'),
+ *     '{name} must use pgsql.',
+ * );
+ *
+ * assert($rule->passes('pgsql:host=db;dbname=shop'));
+ * assert(!$rule->passes('mysql:host=db'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
@@ -33,7 +43,7 @@ final readonly class CustomRule implements ValidationRule
     ) {}
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return ($this->callback)($value);
     }

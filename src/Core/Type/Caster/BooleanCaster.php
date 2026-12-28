@@ -31,7 +31,7 @@ final readonly class BooleanCaster implements TypeCaster
     private const array TRUE_VALUES = ['true', 'yes', 'on', '(true)'];
 
     #[\Override]
-    public function cast(string $value): bool
+    public function cast(#[\SensitiveParameter] string $value): bool
     {
         return in_array(needle: strtolower($value), haystack: self::TRUE_VALUES, strict: true);
     }

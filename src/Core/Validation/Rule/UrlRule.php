@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new UrlRule()->passes('https://example.com'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\UrlRule;
+ *
+ * $rule = new UrlRule();
+ *
+ * assert($rule->passes('https://shop.example.com/hooks'));
+ * assert(!$rule->passes('shop.example.com'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
@@ -27,7 +34,7 @@ use KaririCode\Dotenv\Contract\ValidationRule;
 final readonly class UrlRule implements ValidationRule
 {
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return filter_var($value, FILTER_VALIDATE_URL) !== false;
     }

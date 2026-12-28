@@ -21,7 +21,21 @@ namespace KaririCode\Dotenv\Enum;
  *
  * Example:
  *
- *     $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(loadMode: LoadMode::SkipExisting));
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Enum\LoadMode;
+ * use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+ *
+ * $_ENV['SHOP_REGION'] = 'south';   // set by the deployment
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, "SHOP_REGION=north\n");
+ *
+ * $configuration = new DotenvConfiguration(loadMode: LoadMode::SkipExisting);
+ * new Dotenv(dirname($file), $configuration, basename($file))->load();
+ * unlink($file);
+ *
+ * assert($_ENV['SHOP_REGION'] === 'south');
+ * ```
  *
  * References: ADR-006. ARFA 1.3 P1 and E-003: a pure enum.
  *

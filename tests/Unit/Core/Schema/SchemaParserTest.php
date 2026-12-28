@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Schema;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Schema\SchemaParser;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -122,6 +123,7 @@ final class SchemaParserTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function applyToValidatorFailsOnMissingRequired(): void
     {
@@ -142,6 +144,7 @@ final class SchemaParserTest extends TestCase
         $validator->assert();
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function applyToValidatorFailsOnInvalidType(): void
     {
@@ -207,6 +210,7 @@ final class SchemaParserTest extends TestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function unknownTypeThrows(): void
     {

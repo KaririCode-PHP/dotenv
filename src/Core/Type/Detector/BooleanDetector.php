@@ -21,7 +21,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new BooleanDetector()->detect('off'); // ValueType::Boolean
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\BooleanDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new BooleanDetector();
+ *
+ * assert($detector->detect('off') === ValueType::Boolean);
+ * assert($detector->detect('disabled') === null);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *
@@ -44,7 +52,7 @@ final readonly class BooleanDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         if (in_array(needle: strtolower($value), haystack: self::BOOLEAN_LITERALS, strict: true)) {
             return ValueType::Boolean;

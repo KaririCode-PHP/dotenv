@@ -27,11 +27,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->load();
- *     } catch (DotenvException $e) {
- *         fwrite(STDERR, $e->getMessage() . "\n"); // [ENV_27xx] …, no secret values
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\DotenvParser;
+ * use KaririCode\Dotenv\Exception\DotenvException;
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * try {
+ *     new DotenvParser()->parse('SHOP_NAME="Corner Bakery');
+ * } catch (DotenvException $e) {
+ *     $refused = $e->errorCode;   // one catch covers every exception of the package
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === EnvCode::UnterminatedQuote);
+ * ```
  *
  * References: ADR-010; Spec V4.3.3 §8.4. ARFA 1.3 P5: one catch point,
  * coded failures.

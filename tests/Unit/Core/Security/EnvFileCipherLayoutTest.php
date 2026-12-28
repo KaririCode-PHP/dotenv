@@ -61,6 +61,8 @@ final class EnvFileCipherLayoutTest extends TestCase
         yield 'empty double quoted' => ['A="" # note', "A='' # note"];
         yield 'double quoted with a hash inside' => ['A="a # b" # note', "A='a # b' # note"];
         yield 'double quoted with an escaped quote' => ['A="a\"b" # note', "A='a\"b' # note"];
+        yield 'empty unquoted' => ['A= # note', "A='' # note"];
+        yield 'empty with a reference in the comment' => ['A=  # see ${B}', "A=''  # see \${B}"];
         yield 'no space before the hash' => ['A=value#kept', "A='value#kept'"];
         yield 'exported' => ['export A=value # note', "export A='value' # note"];
     }

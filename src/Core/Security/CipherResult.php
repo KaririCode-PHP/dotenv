@@ -15,8 +15,19 @@ namespace KaririCode\Dotenv\Core\Security;
  *
  * Example:
  *
- *     $result = new EnvFileCipher(new Encryptor($key))->encrypt($content);
- *     file_put_contents('.env', $result->content);
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Core\Security\EnvFileCipher;
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ *
+ * $cipher = new EnvFileCipher(new Encryptor(KeyPair::generate()->privateKey));
+ *
+ * $result = $cipher->encrypt("DB_PASSWORD=s3cr3t\nDB_URL=pgsql://\${DB_HOST}/shop");
+ *
+ * assert($result->changed === ['DB_PASSWORD']);
+ * assert($result->skipped === ['DB_URL' => 'contains a variable reference']);
+ * assert(!str_contains($result->content, 's3cr3t'));
+ * ```
  *
  * References: ADR-004, SPEC-008. ARFA 1.3 P1: an immutable value.
  *

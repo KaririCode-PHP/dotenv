@@ -5,9 +5,9 @@
 | **Version** | 4.5.0 |
 | **ARFA** | 1.3 |
 | **Conformance Level** | Level 1 (Structural) — P1, P4, P5 |
-| **Quality Spec** | KaririCode Specification V4.3.3 |
+| **Quality Spec** | KaririCode Specification 4.11.0 |
 | **PHP** | ≥ 8.4 |
-| **Runtime dependencies** | kariricode/contract ^2.11, kariricode/exception ^2.0.3 (ext-openssl optional, for encryption) |
+| **Runtime dependencies** | kariricode/contract ^2.11, kariricode/exception ^2.0.3 or ^3.0 (ext-openssl optional, for encryption) |
 | **Date** | 2026-09-29 · revised 2026-11-28 (Spec V4.3.3 conformance) |
 
 ---
@@ -35,7 +35,8 @@ Feature specifications:
 ```
 Dotenv (façade, Entity)
 ├── DotenvParser            .env text → name ⇒ string (quotes, escapes, interpolation)
-│   └── InterpolationContext  inherited / locked values, decryption filter
+│   ├── InterpolationContext  inherited / locked values, decryption filter
+│   └── ReferenceResolver     value of each reference; names built from an encrypted value
 ├── Encryptor               AES-256-GCM per value
 ├── TypeSystem              detectors (priority) → casters
 ├── VariableProcessor[]     glob-matched post-processing
@@ -70,8 +71,12 @@ for each (name, value): setVariable()
         3. decrypt `encrypted:` values
         4. detect + cast type (unless typeCasting = false)
         5. processors (registration order)
-        6. store EnvironmentVariable; populate $_ENV / $_SERVER / putenv
+        6. store EnvironmentVariable
+        ▼
+every file succeeded: populate $_ENV / $_SERVER / putenv
 ```
+
+A load that throws, on any file, publishes nothing and keeps the variables of an earlier load. A schema is checked after the load, so its violations leave the variables published.
 
 The same pipeline runs for values read from the cache, so processors, custom types and decryption always apply.
 
@@ -83,7 +88,7 @@ The same pipeline runs for values read from the cache, so processors, custom typ
 |---|---|---|
 | Value Object | `final readonly class` | `DotenvConfiguration`, `EnvironmentVariable`, `KeyPair`, `CacheSnapshot`, `EnvEntry`, `CipherResult`, `InterpolationContext`, `ValueContext` |
 | Stateless service | `final readonly class` | `DotenvParser`, `SchemaParser`, `Encryptor`, `EnvFileScanner`, `EnvFileCipher`, `PhpFileCache`, all detectors, casters, processors and rules |
-| Entity | `final class` | `Dotenv` (load state), `TypeSystem` (detector registry), `EnvironmentValidator` (rule builder) |
+| Entity | `final class` | `Dotenv` (load state), `TypeSystem` (detector registry), `EnvironmentValidator` (rule builder), `ReferenceResolver` (the references of one file) |
 | Exception | marker interface + `final` leaves on the kariricode/exception family bases | see §5 |
 | Bridge | `final readonly class` | `Integration\DotenvEnvironmentResolver` (ADR-011) |
 | Code table | backed `enum` (E-003: `getCode()` reads the integer) | `Exception\EnvCode` |
@@ -140,7 +145,7 @@ Messages never contain key material, payloads or decrypted values; paths and nam
         "kariricode": {
             "arfa": { "version": "1.3", "level": 1 },
             "asvs": { "version": "5.0", "level": 2 },
-            "spec": "4.3.3",
+            "spec": "4.11.0",
             "error-code-range": "ENV 2700–2799"
         }
     }
@@ -160,7 +165,8 @@ rule of this section a tool can check.
 | Secrets at rest in the cache | With a key configured, **every** cached value is stored encrypted, including values interpolated from secrets. |
 | File encryption fidelity | `EnvFileCipher` guarantees the application loads identical values before and after `encrypt`/`decrypt`. |
 | `.env.example` generation | Names only; multiline values are dropped entirely. |
-| Terminal output | `debug` masks encrypted values unless `--reveal`. |
+| Terminal output | `debug` masks encrypted values, and values that refer to one, unless `--reveal`. |
+| Stack traces | Parameters that receive a value, a file's content or a key carry `#[\SensitiveParameter]`. |
 | Path safety | Environment names must match `[A-Za-z0-9][A-Za-z0-9_-]*` before they become file names. |
 
 ---
@@ -219,8 +225,8 @@ temporary directory, the CLI as a process) and conformance.
 
 ## 12. Quality Gates
 
-The gates of Spec V4.3.3 §29.1 run through KaririCode Devkit (ADR-009);
-`docs/quality/QD-V433-COMPLIANCE.md` records the latest measurement: 412
+The gates of Specification 4.11.0 §29.1 run through KaririCode Devkit (ADR-009);
+`docs/quality/QD-V433-COMPLIANCE.md` records the measurement of 4.5.0: 412
 tests, PHPStan max and Psalm level 1 with no errors, PER-CS 3.0, the §13
 budgets with an empty baseline, line coverage of 99.34 % and a
 covered-code MSI of 95.14 % (gate: 80 %). The review of 2026-09-29, before these gates, is in

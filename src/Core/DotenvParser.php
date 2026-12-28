@@ -38,7 +38,18 @@ use KaririCode\Dotenv\Exception\ParseException;
  *
  * Example:
  *
- *     $variables = new DotenvParser()->parse("A=1\nB=\"${A}2\"", '.env'); // ['A' => '1', 'B' => '12']
+ * ```php
+ * use KaririCode\Dotenv\Core\DotenvParser;
+ *
+ * $content = <<<'ENV'
+ *     SHOP_HOST=shop.example.com
+ *     SHOP_URL="https://${SHOP_HOST}/checkout"   # expanded
+ *     ENV;
+ *
+ * $variables = new DotenvParser()->parse($content);
+ *
+ * assert($variables['SHOP_URL'] === 'https://shop.example.com/checkout');
+ * ```
  *
  * References: SPEC-002. ARFA 1.3 P4: any string content, no I/O.
  *
@@ -63,12 +74,27 @@ final readonly class DotenvParser
      * @throws ParseException On syntax errors (invalid name, unterminated quote).
      */
     public function parse(
+        #[\SensitiveParameter]
         string $content,
         string $filePath = '.env',
         bool $strictNames = false,
         InterpolationContext $context = new InterpolationContext(),
     ): array {
-        $variables = [];
+        return $this->parseWith(content: $content, filePath: $filePath, strictNames: $strictNames, references: new ReferenceResolver($context));
+    }
+
+    /**
+     * parse(), with the references resolved by the caller's resolver, which
+     * afterwards tells what each variable was built from.
+     *
+     * @internal Dotenv needs the resolver's record; other callers use parse().
+     *
+     * @return array<string, string> Variable name → value after quote handling and interpolation.
+     *
+     * @throws ParseException On syntax errors (invalid name, unterminated quote).
+     */
+    public function parseWith(#[\SensitiveParameter] string $content, string $filePath, bool $strictNames, ReferenceResolver $references): array
+    {
         $lines = $this->normalizeLines($content);
         $escapedDollar = $this->escapedDollarToken($content);
 
@@ -76,11 +102,11 @@ final readonly class DotenvParser
             lines: $lines,
             filePath: $filePath,
             escapedDollar: $escapedDollar,
-            expander: function (string $value) use (&$variables, $context, $escapedDollar): string {
-                $expanded = $this->expandReferences(value: $value, variables: $variables, context: $context);
-
-                return str_replace(search: $escapedDollar, replace: '$', subject: $expanded);
-            },
+            expander: fn(#[\SensitiveParameter] string $value): string => str_replace(
+                search: $escapedDollar,
+                replace: '$',
+                subject: $this->expandReferences($value, $references),
+            ),
         );
 
         $lineCount = count($lines);
@@ -111,7 +137,7 @@ final readonly class DotenvParser
                 $rawValue = '';
             } else {
                 $name = rtrim(substr(string: $trimmed, offset: 0, length: $equalsPos));
-                $rawValue = ltrim(substr($trimmed, $equalsPos + 1));
+                $rawValue = $this->valueText(substr($trimmed, $equalsPos + 1));
             }
 
             $namePattern = $strictNames ? self::STRICT_NAME_PATTERN : self::VARIABLE_NAME_PATTERN;
@@ -123,13 +149,19 @@ final readonly class DotenvParser
             [$parsedValue, $consumed] = $this->parseValue(rawValue: $rawValue, currentLine: $lineNumber, values: $values);
             $lineNumber += $consumed;
 
-            $variables[$name] = $parsedValue;
+            $references->define($name, $parsedValue);
         }
 
-        return $variables;
+        return $references->variables;
     }
 
     // ── Value Parsing ────────────────────────────────────────────────────
+
+    /** The text after `=` without leading whitespace; empty when only a comment follows (SPEC-002 §7). */
+    private function valueText(#[\SensitiveParameter] string $afterEquals): string
+    {
+        return preg_match('/\A\s+#/', $afterEquals) === 1 ? '' : ltrim($afterEquals);
+    }
 
     /**
      * Parses the value portion of a KEY=VALUE line.
@@ -138,7 +170,7 @@ final readonly class DotenvParser
      *
      * @return array{0: string, 1: int<0, max>} Tuple of [parsed value, additional lines consumed].
      */
-    private function parseValue(string $rawValue, int $currentLine, ValueContext $values): array
+    private function parseValue(#[\SensitiveParameter] string $rawValue, int $currentLine, ValueContext $values): array
     {
         if ($rawValue === '') {
             return ['', 0];
@@ -163,7 +195,7 @@ final readonly class DotenvParser
      *
      * @return array{0: string, 1: int<0, max>}
      */
-    private function parseDoubleQuoted(string $rawValue, int $currentLine, ValueContext $values): array
+    private function parseDoubleQuoted(#[\SensitiveParameter] string $rawValue, int $currentLine, ValueContext $values): array
     {
         $segment = substr($rawValue, 1);
         $result = '';
@@ -194,7 +226,7 @@ final readonly class DotenvParser
      *
      * @return array{0: string, 1: bool} The decoded text, and whether the quote closed on this line.
      */
-    private function decodeDoubleQuoted(string $segment, string $escapedDollar): array
+    private function decodeDoubleQuoted(#[\SensitiveParameter] string $segment, string $escapedDollar): array
     {
         $result = '';
         $length = strlen($segment);
@@ -229,7 +261,7 @@ final readonly class DotenvParser
     /**
      * @return array{0: string, 1: 0}
      */
-    private function parseSingleQuoted(string $rawValue, int $currentLine, string $filePath): array
+    private function parseSingleQuoted(#[\SensitiveParameter] string $rawValue, int $currentLine, string $filePath): array
     {
         $closingPos = strpos(haystack: $rawValue, needle: "'", offset: 1);
 
@@ -240,7 +272,7 @@ final readonly class DotenvParser
         return [substr(string: $rawValue, offset: 1, length: $closingPos - 1), 0];
     }
 
-    private function parseUnquoted(string $rawValue, ValueContext $values): string
+    private function parseUnquoted(#[\SensitiveParameter] string $rawValue, ValueContext $values): string
     {
         // Strip inline comment: `#` preceded by whitespace
         // The line is trimmed and the pattern takes the whitespace before
@@ -253,10 +285,8 @@ final readonly class DotenvParser
     /**
      * Expands every reference in a single pass (see InterpolationContext
      * for the resolution order). Substituted text is not rescanned.
-     *
-     * @param array<string, string> $variables Same-file variables parsed so far.
      */
-    private function expandReferences(string $value, array $variables, InterpolationContext $context): string
+    private function expandReferences(#[\SensitiveParameter] string $value, ReferenceResolver $references): string
     {
         if (!str_contains($value, '$')) {
             return $value;
@@ -265,12 +295,12 @@ final readonly class DotenvParser
         return preg_replace_callback(
             pattern: self::REFERENCE_PATTERN,
             /** @param array<array-key, string|null> $matches unmatched groups are null (PREG_UNMATCHED_AS_NULL) */
-            callback: function (array $matches) use ($variables, $context): string {
+            callback: static function (#[\SensitiveParameter] array $matches) use ($references): string {
                 if ($matches['bare'] !== null) {
-                    return $this->resolveReference(name: $matches['bare'], variables: $variables, context: $context) ?? '';
+                    return $references->resolve($matches['bare']) ?? '';
                 }
 
-                $resolved = $this->resolveReference(name: (string) $matches['name'], variables: $variables, context: $context);
+                $resolved = $references->resolve((string) $matches['name']);
                 $isSet = $resolved !== null && $resolved !== '';
                 $operand = (string) $matches['operand'];
 
@@ -286,34 +316,10 @@ final readonly class DotenvParser
     }
 
     /**
-     * @param array<string, string> $variables
-     */
-    private function resolveReference(string $name, array $variables, InterpolationContext $context): ?string
-    {
-        if (isset($context->locked[$name])) {
-            return $context->locked[$name];
-        }
-
-        if (isset($variables[$name])) {
-            return $context->valueFilter !== null
-                ? ($context->valueFilter)($variables[$name])
-                : $variables[$name];
-        }
-
-        if (isset($context->inherited[$name])) {
-            return $context->inherited[$name];
-        }
-
-        $env = $_ENV[$name] ?? $_SERVER[$name] ?? null;
-
-        return is_string($env) ? $env : null;
-    }
-
-    /**
      * Placeholder for `\$` inside double quotes. It must not occur in the
      * content, otherwise literal text could be turned into a dollar sign.
      */
-    private function escapedDollarToken(string $content): string
+    private function escapedDollarToken(#[\SensitiveParameter] string $content): string
     {
         $token = "\0kc-dollar\0";
         $suffix = 0;
@@ -332,7 +338,7 @@ final readonly class DotenvParser
      *
      * @return list<string>
      */
-    private function normalizeLines(string $content): array
+    private function normalizeLines(#[\SensitiveParameter] string $content): array
     {
         return explode("\n", str_replace(search: ["\r\n", "\r"], replace: "\n", subject: $content));
     }

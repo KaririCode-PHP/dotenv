@@ -26,11 +26,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->addProcessor('*_B64', new Base64DecodeProcessor())->load();
- *     } catch (ConversionException $e) {
- *         $notBase64 = $e->errorCode === EnvCode::InvalidBase64;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\Base64DecodeProcessor;
+ * use KaririCode\Dotenv\Exception\ConversionException;
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * try {
+ *     new Base64DecodeProcessor()->process('not base64!', null);
+ * } catch (ConversionException $e) {
+ *     $refused = $e->errorCode;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === EnvCode::InvalidBase64);
+ * ```
  *
  * References: SPEC-003, SPEC-007, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Validation
  * family). ARFA 1.3 P5: coded failures.

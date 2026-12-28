@@ -7,6 +7,7 @@ namespace KaririCode\Dotenv\Tests\Unit\Core;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\InterpolationContext;
 use KaririCode\Dotenv\Exception\ParseException;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -103,6 +104,7 @@ final class DotenvParserTest extends TestCase
         self::assertSame(['FOO' => 'say "hello"'], $result);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function unterminatedDoubleQuoteThrows(): void
     {
@@ -112,6 +114,7 @@ final class DotenvParserTest extends TestCase
         $this->parser->parse('FOO="unterminated');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function unterminatedSingleQuoteThrows(): void
     {
@@ -229,6 +232,7 @@ final class DotenvParserTest extends TestCase
 
     // ── Strict Name Validation ───────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function strictNamesRejectsLowercase(): void
     {

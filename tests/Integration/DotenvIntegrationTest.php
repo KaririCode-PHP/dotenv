@@ -13,6 +13,7 @@ use KaririCode\Dotenv\Core\Processor\UrlNormalizerProcessor;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 use function KaririCode\Dotenv\env;
@@ -129,6 +130,7 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function requiredVariablesThrowOnMissing(): void
     {
@@ -426,6 +428,7 @@ final class DotenvIntegrationTest extends IntegrationTestCase
 
     // ── Allow/Deny List ──────────────────────────────────────────────────
 
+    #[Group('fail-closed')]
     #[Test]
     public function allowListFilters(): void
     {
@@ -444,6 +447,7 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         self::assertNull($dotenv->get('API_KEY'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function denyListFilters(): void
     {
@@ -521,6 +525,7 @@ final class DotenvIntegrationTest extends IntegrationTestCase
         $this->addToAssertionCount(1); // no exception: the variables are valid
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function schemaValidationFails(): void
     {

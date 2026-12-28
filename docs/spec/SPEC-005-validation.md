@@ -124,7 +124,7 @@ Message: `"{name} must be an integer."`
 
 ### 4.3 IsBooleanRule
 
-Accepted values (case-insensitive): `true`, `false`, `1`, `0`, `yes`, `no`, `on`, `off`.
+Accepted values (case-insensitive): `true`, `false`, `1`, `0`, `yes`, `no`, `on`, `off`. The type system reads `1` and `0` as integers, and also reads `(true)` and `(false)` as booleans, which the rule refuses (SPEC-003 §3.2).
 
 Message: `"{name} must be a boolean (true/false, yes/no, on/off, 1/0)."`
 

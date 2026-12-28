@@ -18,8 +18,20 @@ namespace KaririCode\Dotenv\Core\Cache;
  *
  * Example:
  *
- *     $snapshot = new PhpFileCache()->load(__DIR__ . '/.env.cache.php');
- *     $fresh = $snapshot !== null && $snapshot->strategy === CacheSnapshot::STRATEGY_LOAD;
+ * ```php
+ * use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
+ *
+ * $snapshot = new CacheSnapshot(
+ *     strategy: CacheSnapshot::STRATEGY_LOAD,
+ *     environment: null,
+ *     requestedEnvironment: null,
+ *     sources: ['/srv/shop/.env'],
+ *     variables: ['SHOP_CURRENCY' => 'BRL'],
+ * );
+ *
+ * assert($snapshot->variables['SHOP_CURRENCY'] === 'BRL');
+ * assert($snapshot->encrypted === false);
+ * ```
  *
  * References: ADR-005. ARFA 1.3 P1: an immutable value.
  *

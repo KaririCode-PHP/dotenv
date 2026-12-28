@@ -40,8 +40,16 @@ use KaririCode\Dotenv\Core\Type\Detector\NullDetector;
  *
  * Example:
  *
- *     $types = new TypeSystem();
- *     $value = $types->resolve('true'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\TypeSystem;
+ *
+ * $types = new TypeSystem();
+ *
+ * assert($types->resolve('true') === true);
+ * assert($types->resolve('5432') === 5432);
+ * assert($types->resolve('["pix"]') === ['pix']);
+ * assert($types->resolve('Corner Bakery') === 'Corner Bakery');
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: values typed, sources kept.
  *
@@ -75,7 +83,7 @@ final class TypeSystem
         $this->casters[$type->name] = $caster;
     }
 
-    public function detect(string $value): ValueType
+    public function detect(#[\SensitiveParameter] string $value): ValueType
     {
         $this->ensureSorted();
 
@@ -89,7 +97,7 @@ final class TypeSystem
         return ValueType::String;
     }
 
-    public function cast(string $value, ValueType $type): mixed
+    public function cast(#[\SensitiveParameter] string $value, ValueType $type): mixed
     {
         if ($type === ValueType::String) {
             return $value;
@@ -100,7 +108,7 @@ final class TypeSystem
         return $caster !== null ? $caster->cast($value) : $value;
     }
 
-    public function resolve(string $value): mixed
+    public function resolve(#[\SensitiveParameter] string $value): mixed
     {
         $type = $this->detect($value);
 

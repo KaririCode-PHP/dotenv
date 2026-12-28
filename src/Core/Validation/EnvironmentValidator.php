@@ -18,7 +18,8 @@ use KaririCode\Dotenv\Core\Validation\Rule\NotEmptyRule;
 use KaririCode\Dotenv\Core\Validation\Rule\UrlRule;
 
 /**
- * Fluent validation DSL for environment variables.
+ * Checks the environment against the rules an application declares, so an
+ * incomplete or wrong deploy stops at start-up with every problem in one report.
  *
  * Collects all failures before throwing, rather than stopping at the first.
  * Supports conditional validation via ifPresent() and custom callbacks.

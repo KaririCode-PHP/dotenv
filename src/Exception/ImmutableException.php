@@ -27,11 +27,25 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->load();
- *     } catch (ImmutableException $e) {
- *         // the deployment sets the variable already; drop it from .env or use LoadMode::SkipExisting
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Exception\ImmutableException;
+ *
+ * $_ENV['SHOP_REGION'] = 'south';
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, "SHOP_REGION=north\n");
+ *
+ * try {
+ *     new Dotenv(dirname($file), null, basename($file))->load();
+ * } catch (ImmutableException $e) {
+ *     $variable = $e->variable;
+ * } finally {
+ *     unlink($file);
+ * }
+ *
+ * assert(isset($variable));
+ * assert($variable === 'SHOP_REGION');
+ * ```
  *
  * References: ADR-006, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Runtime family).
  * ARFA 1.3 P1: the process environment is not overwritten silently.

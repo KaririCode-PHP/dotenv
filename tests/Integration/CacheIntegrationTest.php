@@ -10,6 +10,7 @@ use KaririCode\Dotenv\Exception\CacheException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -49,6 +50,7 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('demo', $reader->get('APP_NAME'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function encryptedCacheIsIgnoredWithoutAKey(): void
     {
@@ -64,6 +66,7 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('.env', $reader->debug()['APP_NAME']['source']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function bootEnvCacheIsInvalidatedWhenACascadeFileChanges(): void
     {
@@ -119,6 +122,7 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('prod-host', $reader->get('DB_HOST'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function cacheIsNotReusedForAnotherRequestedEnvironment(): void
     {

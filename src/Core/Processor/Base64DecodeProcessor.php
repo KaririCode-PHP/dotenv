@@ -20,7 +20,20 @@ use KaririCode\Dotenv\Exception\ConversionException;
  *
  * Example:
  *
- *     $dotenv->addProcessor('*_B64', new Base64DecodeProcessor());
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\Base64DecodeProcessor;
+ * use KaririCode\Dotenv\Dotenv;
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, 'SIGNING_SECRET_B64=' . base64_encode("\x00\x01secret") . "\n");
+ *
+ * $dotenv = new Dotenv(dirname($file), null, basename($file));
+ * $dotenv->addProcessor('*_B64', new Base64DecodeProcessor());
+ * $dotenv->load();
+ * unlink($file);
+ *
+ * assert($dotenv->get('SIGNING_SECRET_B64') === "\x00\x01secret");
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *
@@ -29,7 +42,7 @@ use KaririCode\Dotenv\Exception\ConversionException;
 final readonly class Base64DecodeProcessor implements VariableProcessor
 {
     #[\Override]
-    public function process(string $rawValue, mixed $typedValue): string
+    public function process(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] mixed $typedValue): string
     {
         $decoded = base64_decode($rawValue, true);
 

@@ -2,6 +2,68 @@
 
 All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [5.1.2] — 2026-12-28
+
+### Security
+
+- The CLI's `debug` masks a value that refers to an encrypted one, directly or
+  through other variables, and also when the process supplies the value of that
+  name. It printed the secret inside such a value.
+- A printed stack trace no longer shows the values, file contents and keys the library's
+  methods receive (`#[\SensitiveParameter]`). It did when PHP's
+  `zend.exception_ignore_args` was off, its default without a `php.ini`.
+
+### Fixed
+
+- A schema header such as `[DB.PORT]`, `[ DB_PORT ]` or `[DB_PORT] # note` starts
+  its own section. Its rules went to the section above and replaced the real
+  ones, so a wrong value could pass. Rules that were never applied now are.
+- `NAME= # text` is an empty value with a comment, as SPEC-002 §7 says. It loaded
+  `# text`, so a secret left empty passed `required` and `notEmpty`. Where the
+  `#` belongs to the value, write `COLOR=#fff` or quote it.
+- `encrypt` and `decrypt` refuse `--key` without a value, for example from an
+  empty shell variable; `encrypt` made a new key and used it.
+- `encrypt` uses `DOTENV_PRIVATE_KEY` when `--key` is not given, and refuses a key
+  that cannot read the values already encrypted. It could leave a file with the
+  values of two keys, which no longer loads. A script that relied on a new key
+  while the variable is set must now make one with `keygen` and pass it in `--key`.
+- An integer beyond the range of PHP stays a string. `get()` returned the largest
+  or smallest `int` in its place, without an error.
+- A load that throws publishes nothing: `$_ENV`, `$_SERVER`, `putenv()` and
+  `get()` keep what they held. The variables before the failure stayed set.
+  Variables are now published together at the end of the load, so a processor
+  no longer finds earlier ones in `$_ENV` while the load runs.
+
+### Changed
+
+- `kariricode/exception` 3.x is accepted beside 2.x (`^2.0.3 || ^3.0`).
+- Development only: DevKit 1.15.0 with its own cognitive complexity rule (E-099)
+  replaces the abandoned package; CI checks the tag and the origin of the tool.
+- The tests of the security controls form the `fail-closed` group, which
+  `composer security` runs.
+- The package declares KaririCode Specification 4.11.0 (`extra.kariricode.spec`), and its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md). CI runs the gates with
+  KaririCode DevKit 1.15.0, pinned by version and SHA-256.
+
+### Documentation
+
+- The README and `SECURITY.md` name limits found in review: names are not
+  authenticated, and the cache keeps neither the permissions of `.env` nor the
+  allow and deny lists.
+- `IsBooleanRule` states that `1` and `0` pass the rule and load as integers;
+  the Quick Start of `Dotenv` imports `env()`.
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
+## [5.1.1] — 2026-12-20
+
+### Documentation
+
+- Route private vulnerability reports to security@kariricode.org and clarify the
+  support boundaries in `SECURITY.md`. No runtime changes.
+
 ## [5.1.0] — 2026-12-17
 
 Conformance with KaririCode Specification 4.8.1 (ADR-012). Nothing a 5.0
@@ -135,7 +197,7 @@ Specification V4.3.3, summarised first. Coming from 2.0.0, read both.
   `errors()` still lists them one by one.
 - The CLI prints exceptions with their code: `✗ [ENV_2752] Decryption
   failed — wrong key or corrupted payload.`
-- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.3
+- Requires `kariricode/contract` ^2.11 and `kariricode/exception` ^2.0.3 || ^3.0
   (ADR-001 amended); `composer.lock` is committed; the tools left
   `require-dev`; `extra.kariricode` declares ARFA 1.3, ASVS 5.0 level 2,
   Spec 4.3.3 and the error-code range.

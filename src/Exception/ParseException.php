@@ -29,11 +29,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $variables = new DotenvParser()->parse($content, '.env');
- *     } catch (ParseException $e) {
- *         $line = $e->getMessage(); // [ENV_2701] Unterminated quoted value at line 3 in ".env"
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\DotenvParser;
+ * use KaririCode\Dotenv\Exception\ParseException;
+ *
+ * try {
+ *     new DotenvParser()->parse("SHOP_NAME=Bakery\nDB_PASSWORD=\"s3cr3t", '.env');
+ * } catch (ParseException $e) {
+ *     $line = $e->lineNumber;
+ *     $message = $e->getMessage();
+ * }
+ *
+ * assert(isset($line, $message));
+ * assert($line === 2 && !str_contains($message, 's3cr3t'));
+ * ```
  *
  * References: SPEC-002, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Validation family).
  * ARFA 1.3 P5: coded failures.

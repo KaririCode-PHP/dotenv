@@ -8,7 +8,8 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 
 /**
- * AES-256-GCM encryption for individual .env values.
+ * Keeps one .env value secret in a file that can be committed: only a holder of
+ * the key can read it, and an altered payload is refused (AES-256-GCM).
  *
  * Wire format: `encrypted:` + base64(nonce[12] ‖ ciphertext[n] ‖ tag[16]).
  * A fresh random nonce is generated for every encryption, so encrypting
@@ -27,9 +28,17 @@ use KaririCode\Dotenv\Exception\EncryptionException;
  *
  * Example:
  *
- *     $encryptor = new Encryptor(KeyPair::generate()->privateKey);
- *     $stored = $encryptor->encrypt('s3cr3t'); // encrypted:…
- *     $plain = $encryptor->decrypt($stored);
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ *
+ * $encryptor = new Encryptor(KeyPair::generate()->privateKey);
+ *
+ * $stored = $encryptor->encrypt('s3cr3t');   // a new nonce each time
+ *
+ * assert(Encryptor::isEncrypted($stored));
+ * assert($encryptor->decrypt($stored) === 's3cr3t');
+ * ```
  *
  * References: ADR-004, SPEC-004. ASVS 5.0 V11 (cryptography).
  *
@@ -52,7 +61,7 @@ final readonly class Encryptor
      *
      * @throws ConfigurationException When the key is not 256 bits.
      */
-    public function __construct(string $key)
+    public function __construct(#[\SensitiveParameter] string $key)
     {
         if (preg_match('/\A[0-9a-fA-F]{64}\z/', $key) === 1) {
             $key = (string) hex2bin($key);
@@ -68,7 +77,7 @@ final readonly class Encryptor
     /**
      * @throws EncryptionException When OpenSSL rejects the operation.
      */
-    public function encrypt(string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext): string
     {
         $nonce = random_bytes(self::NONCE_LENGTH);
         $tag = '';
@@ -98,7 +107,7 @@ final readonly class Encryptor
      *
      * @throws EncryptionException On malformed payloads, a wrong key or tampering.
      */
-    public function decrypt(string $payload): string
+    public function decrypt(#[\SensitiveParameter] string $payload): string
     {
         if (!self::isEncrypted($payload)) {
             return $payload;

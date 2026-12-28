@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new BetweenRule(1, 65535)->passes('8080'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\BetweenRule;
+ *
+ * $port = new BetweenRule(1, 65535);
+ *
+ * assert($port->passes('8080'));
+ * assert(!$port->passes('70000'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
@@ -32,7 +39,7 @@ final readonly class BetweenRule implements ValidationRule
     ) {}
 
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         if (!is_numeric($value)) {
             return false;

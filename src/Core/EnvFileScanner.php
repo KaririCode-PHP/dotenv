@@ -22,7 +22,17 @@ namespace KaririCode\Dotenv\Core;
  *
  * Example:
  *
- *     $entries = new EnvFileScanner()->scan((string) file_get_contents('.env'));
+ * ```php
+ * use KaririCode\Dotenv\Core\EnvFileScanner;
+ *
+ * $content = "# shop\nSHOP_NAME=\"Corner\nBakery\"\n";
+ *
+ * $entries = new EnvFileScanner()->scan($content);
+ *
+ * // a multi-line value stays one entry, and joining the texts gives the file back
+ * assert($entries[1]->name === 'SHOP_NAME');
+ * assert(implode("\n", array_column($entries, 'text')) === $content);
+ * ```
  *
  * References: SPEC-008, ADR-004. ARFA 1.3 P4: any string content, no I/O.
  *
@@ -37,7 +47,7 @@ final readonly class EnvFileScanner
     /**
      * @return list<EnvEntry>
      */
-    public function scan(string $content): array
+    public function scan(#[\SensitiveParameter] string $content): array
     {
         $lines = explode("\n", str_replace(search: ["\r\n", "\r"], replace: "\n", subject: $content));
         $lineCount = count($lines);
@@ -53,7 +63,8 @@ final readonly class EnvFileScanner
                 continue;
             }
 
-            $rawValue = ltrim($matches[3]);
+            // A comment after an empty value keeps its whitespace, which tells it from the value `#…`
+            $rawValue = preg_match('/\A\s+#/', $matches[3]) === 1 ? $matches[3] : ltrim($matches[3]);
             $continuation = str_starts_with($rawValue, '"') && !$this->closesDoubleQuote(substr($rawValue, 1))
                 ? $this->continuation($lines, $index + 1)
                 : [];
@@ -97,7 +108,7 @@ final readonly class EnvFileScanner
      * True when the fragment contains an unescaped `"` — the parser's rule:
      * a backslash escapes the next character on the same line.
      */
-    private function closesDoubleQuote(string $fragment): bool
+    private function closesDoubleQuote(#[\SensitiveParameter] string $fragment): bool
     {
         $length = strlen($fragment);
 

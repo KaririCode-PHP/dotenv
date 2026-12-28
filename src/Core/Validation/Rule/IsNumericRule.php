@@ -17,7 +17,15 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new IsNumericRule()->passes('1e10'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\IsNumericRule;
+ *
+ * $rule = new IsNumericRule();
+ *
+ * assert($rule->passes('19.90'));
+ * assert($rule->passes('1e3'));
+ * assert(!$rule->passes('19,90'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.
@@ -27,7 +35,7 @@ use KaririCode\Dotenv\Contract\ValidationRule;
 final readonly class IsNumericRule implements ValidationRule
 {
     #[\Override]
-    public function passes(string $value): bool
+    public function passes(#[\SensitiveParameter] string $value): bool
     {
         return is_numeric($value);
     }

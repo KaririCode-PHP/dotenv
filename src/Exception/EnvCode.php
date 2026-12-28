@@ -43,11 +43,14 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->load();
- *     } catch (ParseException $e) {
- *         $unterminated = $e->errorCode === EnvCode::UnterminatedQuote;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * $code = EnvCode::UnterminatedQuote;
+ *
+ * assert($code->value === 2701);
+ * assert(EnvCode::prefix() === 'ENV');
+ * ```
  *
  * References: ADR-010; Spec V4.3.3 §8.4; the registry of record,
  * CODE-BLOCKS.md of kariricode/exception. ARFA 1.3 P5: stable,

@@ -18,7 +18,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new ArrayDetector()->detect('["a"]'); // ValueType::Array
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\ArrayDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new ArrayDetector();
+ *
+ * assert($detector->detect('["pix","card"]') === ValueType::Array);
+ * assert($detector->detect('[pix, card]') === null);   // not valid JSON
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *
@@ -35,7 +43,7 @@ final readonly class ArrayDetector implements TypeDetector
     }
 
     #[\Override]
-    public function detect(string $value): ?ValueType
+    public function detect(#[\SensitiveParameter] string $value): ?ValueType
     {
         $trimmed = trim($value);
 

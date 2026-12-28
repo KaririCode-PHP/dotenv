@@ -34,6 +34,7 @@ use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\DotenvException;
+use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
@@ -76,7 +77,8 @@ exit($exitCode);
  */
 function commandDebug(array $options): int
 {
-    $debug = bootProject($options)->debug();
+    $dotenv = bootProject($options);
+    $debug = $dotenv->debug();
 
     if ($debug === []) {
         stdout('No variables loaded.');
@@ -89,7 +91,7 @@ function commandDebug(array $options): int
     stdout(str_repeat('─', 72));
 
     foreach ($debug as $name => $info) {
-        if ($info['encrypted'] && !$reveal) {
+        if (!$reveal && $dotenv->exposesEncryptedValue($name)) {
             $display = '[encrypted]';
         } else {
             $display = is_scalar($info['value']) || $info['value'] === null
@@ -184,18 +186,30 @@ function commandEncrypt(array $positional, array $options): int
 {
     $file = $positional[0] ?? '.env';
     $content = readFile($file);
-    $key = option($options, 'key');
 
-    if ($key === null) {
-        $keyPair = KeyPair::generate();
-        $key = $keyPair->privateKey;
+    if (lacksKeyValue($options)) {
+        return 1;
+    }
+
+    $givenKey = option($options, 'key') ?? processKey();
+    $key = $givenKey ?? KeyPair::generate()->privateKey;
+    $cipher = new EnvFileCipher(new Encryptor($key));
+
+    if (!canReadEncryptedValues($cipher, $content)) {
+        stderr("✗ {$file} already holds encrypted values that this key cannot read. Encrypt with the key they were made with.");
+
+        return 1;
+    }
+
+    if ($givenKey === null) {
+        $keyPair = KeyPair::fromPrivateKey($key);
         stdout('Generated new encryption key:');
         stdout("DOTENV_PRIVATE_KEY={$keyPair->privateKey}");
         stdout("Key ID: {$keyPair->publicId}");
         stdout('');
     }
 
-    $result = new EnvFileCipher(new Encryptor($key))->encrypt($content);
+    $result = $cipher->encrypt($content);
     $output = option($options, 'output') ?? $file;
 
     if (file_put_contents($output, $result->content) === false) {
@@ -218,6 +232,11 @@ function commandEncrypt(array $positional, array $options): int
 function commandDecrypt(array $positional, array $options): int
 {
     $file = $positional[0] ?? '.env';
+
+    if (lacksKeyValue($options)) {
+        return 1;
+    }
+
     $key = option($options, 'key') ?? processKey();
 
     if ($key === null) {
@@ -397,9 +416,9 @@ function commandHelp(string $error = ''): int
     stdout('Usage: kariricode-dotenv <command> [arguments] [options]');
     stdout('');
     stdout('Commands:');
-    stdout('  debug               List loaded variables (encrypted values masked; --reveal shows them)');
+    stdout('  debug               List loaded variables (encrypted values and those built from them masked; --reveal shows them)');
     stdout('  validate            Validate against --schema=<file> or .env.example');
-    stdout('  encrypt [file]      Encrypt values (--key=<hex>, or a new key is generated)');
+    stdout('  encrypt [file]      Encrypt values (--key=<hex>, DOTENV_PRIVATE_KEY, or a new key is generated)');
     stdout('  decrypt [file]      Decrypt values (--key=<hex> or DOTENV_PRIVATE_KEY)');
     stdout('  cache:dump          Write .env.cache.php from the bootEnv() cascade');
     stdout('  cache:clear         Remove the cache file (--path=<file>)');
@@ -491,6 +510,34 @@ function processKey(): ?string
     $key = $_SERVER['DOTENV_PRIVATE_KEY'] ?? $_ENV['DOTENV_PRIVATE_KEY'] ?? getenv('DOTENV_PRIVATE_KEY');
 
     return is_string($key) && $key !== '' ? $key : null;
+}
+
+/**
+ * True, with the reason on STDERR, when --key was written without a value.
+ *
+ * @param array<string, string|true> $options
+ */
+function lacksKeyValue(array $options): bool
+{
+    if (!isset($options['key']) || option($options, 'key') !== null) {
+        return false;
+    }
+
+    stderr('✗ --key needs a value. The shell variable you passed may be empty.');
+
+    return true;
+}
+
+/** False when the content holds a value encrypted with another key: one file has one key. */
+function canReadEncryptedValues(EnvFileCipher $cipher, string $content): bool
+{
+    try {
+        $cipher->decrypt($content);
+    } catch (EncryptionException) {
+        return false;
+    }
+
+    return true;
 }
 
 function readFile(string $path): string

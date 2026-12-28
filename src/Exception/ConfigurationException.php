@@ -30,11 +30,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(encryptionKey: $key));
- *     } catch (ConfigurationException $e) {
- *         $badKey = $e->errorCode === EnvCode::InvalidEncryptionKey;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Exception\ConfigurationException;
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * try {
+ *     new Encryptor('too-short');
+ * } catch (ConfigurationException $e) {
+ *     $refused = $e->errorCode;
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === EnvCode::InvalidEncryptionKey);
+ * ```
  *
  * References: ADR-004, ADR-007, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Configuration
  * family). ARFA 1.3 P5: coded failures.

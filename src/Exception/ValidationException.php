@@ -26,13 +26,21 @@ use KaririCode\Exception\ValidationException as ValidationBase;
  *
  * Example:
  *
- *     try {
- *         $dotenv->validate()->required('DB_HOST', 'DB_PORT')->integer('DB_PORT')->assert();
- *     } catch (ValidationException $e) {
- *         foreach ($e->errors() as $error) {
- *             fwrite(STDERR, "- {$error}\n");
- *         }
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Exception\ValidationException;
+ *
+ * $dotenv = new Dotenv(sys_get_temp_dir());
+ *
+ * try {
+ *     $dotenv->required('SHOP_DB_HOST', 'SHOP_DB_PORT');
+ * } catch (ValidationException $e) {
+ *     $errors = $e->errors();
+ * }
+ *
+ * assert(isset($errors));
+ * assert(count($errors) === 2);
+ * ```
  *
  * References: ADR-008, SPEC-005, SPEC-006, ADR-010, ADR-012; Spec V4.3.3 §8.4
  * (Validation family). ARFA 1.3 P5: every failure reported in one pass.
