@@ -4,6 +4,11 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Security
+
+- The CLI's `debug` masks a value that refers to an encrypted one, directly or
+  through other variables. It printed the decrypted secret inside such a value.
+
 ### Changed
 
 - Allow kariricode/exception 3.x alongside the supported 2.x versions.

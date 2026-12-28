@@ -79,7 +79,21 @@ final readonly class DotenvParser
         bool $strictNames = false,
         InterpolationContext $context = new InterpolationContext(),
     ): array {
-        $variables = [];
+        return $this->parseWith(content: $content, filePath: $filePath, strictNames: $strictNames, references: new ReferenceResolver($context));
+    }
+
+    /**
+     * parse(), with the references resolved by the caller's resolver, which
+     * afterwards tells what each variable was built from.
+     *
+     * @internal Dotenv needs the resolver's record; other callers use parse().
+     *
+     * @return array<string, string> Variable name → value after quote handling and interpolation.
+     *
+     * @throws ParseException On syntax errors (invalid name, unterminated quote).
+     */
+    public function parseWith(string $content, string $filePath, bool $strictNames, ReferenceResolver $references): array
+    {
         $lines = $this->normalizeLines($content);
         $escapedDollar = $this->escapedDollarToken($content);
 
@@ -87,11 +101,11 @@ final readonly class DotenvParser
             lines: $lines,
             filePath: $filePath,
             escapedDollar: $escapedDollar,
-            expander: function (string $value) use (&$variables, $context, $escapedDollar): string {
-                $expanded = $this->expandReferences(value: $value, variables: $variables, context: $context);
-
-                return str_replace(search: $escapedDollar, replace: '$', subject: $expanded);
-            },
+            expander: fn(string $value): string => str_replace(
+                search: $escapedDollar,
+                replace: '$',
+                subject: $this->expandReferences($value, $references),
+            ),
         );
 
         $lineCount = count($lines);
@@ -134,10 +148,10 @@ final readonly class DotenvParser
             [$parsedValue, $consumed] = $this->parseValue(rawValue: $rawValue, currentLine: $lineNumber, values: $values);
             $lineNumber += $consumed;
 
-            $variables[$name] = $parsedValue;
+            $references->define($name, $parsedValue);
         }
 
-        return $variables;
+        return $references->variables;
     }
 
     // ── Value Parsing ────────────────────────────────────────────────────
@@ -264,10 +278,8 @@ final readonly class DotenvParser
     /**
      * Expands every reference in a single pass (see InterpolationContext
      * for the resolution order). Substituted text is not rescanned.
-     *
-     * @param array<string, string> $variables Same-file variables parsed so far.
      */
-    private function expandReferences(string $value, array $variables, InterpolationContext $context): string
+    private function expandReferences(string $value, ReferenceResolver $references): string
     {
         if (!str_contains($value, '$')) {
             return $value;
@@ -276,12 +288,12 @@ final readonly class DotenvParser
         return preg_replace_callback(
             pattern: self::REFERENCE_PATTERN,
             /** @param array<array-key, string|null> $matches unmatched groups are null (PREG_UNMATCHED_AS_NULL) */
-            callback: function (array $matches) use ($variables, $context): string {
+            callback: static function (array $matches) use ($references): string {
                 if ($matches['bare'] !== null) {
-                    return $this->resolveReference(name: $matches['bare'], variables: $variables, context: $context) ?? '';
+                    return $references->resolve($matches['bare']) ?? '';
                 }
 
-                $resolved = $this->resolveReference(name: (string) $matches['name'], variables: $variables, context: $context);
+                $resolved = $references->resolve((string) $matches['name']);
                 $isSet = $resolved !== null && $resolved !== '';
                 $operand = (string) $matches['operand'];
 
@@ -294,30 +306,6 @@ final readonly class DotenvParser
             subject: $value,
             flags: PREG_UNMATCHED_AS_NULL,
         ) ?? $value;
-    }
-
-    /**
-     * @param array<string, string> $variables
-     */
-    private function resolveReference(string $name, array $variables, InterpolationContext $context): ?string
-    {
-        if (isset($context->locked[$name])) {
-            return $context->locked[$name];
-        }
-
-        if (isset($variables[$name])) {
-            return $context->valueFilter !== null
-                ? ($context->valueFilter)($variables[$name])
-                : $variables[$name];
-        }
-
-        if (isset($context->inherited[$name])) {
-            return $context->inherited[$name];
-        }
-
-        $env = $_ENV[$name] ?? $_SERVER[$name] ?? null;
-
-        return is_string($env) ? $env : null;
     }
 
     /**

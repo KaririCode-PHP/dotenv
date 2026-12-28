@@ -35,7 +35,8 @@ Feature specifications:
 ```
 Dotenv (façade, Entity)
 ├── DotenvParser            .env text → name ⇒ string (quotes, escapes, interpolation)
-│   └── InterpolationContext  inherited / locked values, decryption filter
+│   ├── InterpolationContext  inherited / locked values, decryption filter
+│   └── ReferenceResolver     value of each reference; names built from an encrypted value
 ├── Encryptor               AES-256-GCM per value
 ├── TypeSystem              detectors (priority) → casters
 ├── VariableProcessor[]     glob-matched post-processing
@@ -83,7 +84,7 @@ The same pipeline runs for values read from the cache, so processors, custom typ
 |---|---|---|
 | Value Object | `final readonly class` | `DotenvConfiguration`, `EnvironmentVariable`, `KeyPair`, `CacheSnapshot`, `EnvEntry`, `CipherResult`, `InterpolationContext`, `ValueContext` |
 | Stateless service | `final readonly class` | `DotenvParser`, `SchemaParser`, `Encryptor`, `EnvFileScanner`, `EnvFileCipher`, `PhpFileCache`, all detectors, casters, processors and rules |
-| Entity | `final class` | `Dotenv` (load state), `TypeSystem` (detector registry), `EnvironmentValidator` (rule builder) |
+| Entity | `final class` | `Dotenv` (load state), `TypeSystem` (detector registry), `EnvironmentValidator` (rule builder), `ReferenceResolver` (the references of one file) |
 | Exception | marker interface + `final` leaves on the kariricode/exception family bases | see §5 |
 | Bridge | `final readonly class` | `Integration\DotenvEnvironmentResolver` (ADR-011) |
 | Code table | backed `enum` (E-003: `getCode()` reads the integer) | `Exception\EnvCode` |
@@ -160,7 +161,7 @@ rule of this section a tool can check.
 | Secrets at rest in the cache | With a key configured, **every** cached value is stored encrypted, including values interpolated from secrets. |
 | File encryption fidelity | `EnvFileCipher` guarantees the application loads identical values before and after `encrypt`/`decrypt`. |
 | `.env.example` generation | Names only; multiline values are dropped entirely. |
-| Terminal output | `debug` masks encrypted values unless `--reveal`. |
+| Terminal output | `debug` masks encrypted values, and values that refer to one, unless `--reveal`. |
 | Path safety | Environment names must match `[A-Za-z0-9][A-Za-z0-9_-]*` before they become file names. |
 
 ---

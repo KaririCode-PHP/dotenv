@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Dotenv\Tests\Integration;
 
 use KaririCode\Dotenv\Core\DotenvParser;
+use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use PHPUnit\Framework\Attributes\Test;
@@ -86,6 +87,61 @@ final class CliTest extends IntegrationTestCase
 
         [, $revealed] = $this->runCli(['debug', '--reveal'], ['DOTENV_PRIVATE_KEY' => $key]);
         self::assertStringContainsString("'hunter2'", $revealed);
+    }
+
+    #[Test]
+    public function debugMasksEveryValueBuiltFromAnEncryptedOne(): void
+    {
+        $key = $this->generateKey();
+        $secret = new Encryptor($key)->encrypt('hunter2');
+        $this->createEnvFile('.env', implode("\n", [
+            'LOCKED="' . $secret . '"',
+            'DIRECT=${LOCKED}',
+            'BARE=$LOCKED',
+            'INSIDE="user:${LOCKED}@db"',
+            'THROUGH="again ${INSIDE}"',
+            'FALLBACK=${LOCKED:-none}',
+            'PRESENT=${LOCKED:+present}',
+            'LITERAL=\'${LOCKED}\'',
+            'HOST=db.internal',
+            'URL=https://${HOST}/',
+        ]));
+        $this->createEnvFile('.env.local', "LATER=\${LOCKED}\nLATER_THROUGH=\${THROUGH}\nLATER_URL=\${URL}");
+
+        [$code, $out] = $this->runCli(['debug'], ['DOTENV_PRIVATE_KEY' => $key]);
+
+        self::assertSame(0, $code);
+        self::assertStringNotContainsString('hunter2', $out);
+
+        foreach (['LOCKED', 'DIRECT', 'BARE', 'INSIDE', 'THROUGH', 'FALLBACK', 'PRESENT', 'LATER', 'LATER_THROUGH'] as $masked) {
+            self::assertMatchesRegularExpression("/^{$masked} .* \\[encrypted\\]$/m", $out);
+        }
+
+        self::assertMatchesRegularExpression('/^LITERAL .*\'\$\{LOCKED\}\'$/m', $out);
+        self::assertMatchesRegularExpression('/^LATER_URL .*\'https:\/\/db\.internal\/\'$/m', $out);
+
+        [, $revealed] = $this->runCli(['debug', '--reveal'], ['DOTENV_PRIVATE_KEY' => $key]);
+        self::assertStringContainsString("'again user:hunter2@db'", $revealed);
+    }
+
+    #[Test]
+    public function debugFollowsTheDefinitionThatIsInForce(): void
+    {
+        $key = $this->generateKey();
+        $secret = new Encryptor($key)->encrypt('hunter2');
+        $this->createEnvFile('.env', "A=\"{$secret}\"\nCOPY=\${A}\nA=open\nOPEN=\${A}\nAGAIN=\${COPY}\nCOPY=plain\nTOKEN=\${AGAIN}\nPLAIN=\${COPY}");
+        $this->createEnvFile('.env.local', "AGAIN=public\nAFTER=\${AGAIN}\nKEPT=\${TOKEN}");
+
+        [$code, $out] = $this->runCli(['debug'], ['DOTENV_PRIVATE_KEY' => $key]);
+
+        self::assertSame(0, $code);
+        self::assertStringNotContainsString('hunter2', $out);
+        self::assertMatchesRegularExpression('/^TOKEN .* \[encrypted\]$/m', $out);
+        self::assertMatchesRegularExpression('/^KEPT .* \[encrypted\]$/m', $out);
+
+        foreach (['A' => 'open', 'OPEN' => 'open', 'COPY' => 'plain', 'PLAIN' => 'plain', 'AGAIN' => 'public', 'AFTER' => 'public'] as $name => $value) {
+            self::assertMatchesRegularExpression("/^{$name} .*'{$value}'/m", $out);
+        }
     }
 
     #[Test]

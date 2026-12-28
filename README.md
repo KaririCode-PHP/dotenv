@@ -303,7 +303,7 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 | Command | What it does |
 |---|---|
-| `debug` | lists each variable with its type, source file and value; values stored encrypted are masked unless `--reveal` |
+| `debug` | lists each variable with its type, source file and value; values stored encrypted, and those that refer to one, are masked unless `--reveal` |
 | `validate` | checks the environment against `--schema=<file>`, or that every name in `.env.example` is defined |
 | `encrypt`, `decrypt` | rewrite the values of a file in place or to `--output`; `encrypt` skips values with references |
 | `cache:dump`, `cache:clear` | write or remove the production cache |
@@ -317,7 +317,7 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 - An encrypted value loaded without a key stays the literal text `encrypted:…`, and no error is raised ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - Decrypted values are copied to `$_ENV` and `$_SERVER` by default, where a dump of either shows them; set `populateEnv` and `populateServer` to `false` and read with `get()` to avoid it.
-- The `debug` command masks only values stored encrypted: a plain secret, or a value that references an encrypted one, is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
+- The `debug` command masks encrypted values and the values that refer to them; a secret stored as plain text is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
 - The `encrypt` command skips a value that contains a `${VAR}` reference, so a secret written next to one stays in plain text; the command lists what it skipped ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - Without a key, the production cache holds the values as plain text ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
@@ -360,7 +360,7 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 7 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.8.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 8 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

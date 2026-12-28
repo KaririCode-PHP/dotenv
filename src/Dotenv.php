@@ -11,6 +11,7 @@ use KaririCode\Dotenv\Contract\TypeDetector;
 use KaririCode\Dotenv\Contract\VariableProcessor;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\InterpolationContext;
+use KaririCode\Dotenv\Core\ReferenceResolver;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Enum\ValueType;
 use KaririCode\Dotenv\Exception\CacheException;
@@ -113,6 +114,9 @@ final class Dotenv
 
     /** @var array<string, EnvironmentVariable> Loaded variables keyed by name. */
     private array $variables = [];
+
+    /** @var array<string, true> Names of the loaded variables built from an encrypted one by reference. */
+    private array $derivedFromEncrypted = [];
 
     /** @var list<array{0: string, 1: VariableProcessor}> [pattern, processor] in registration order. */
     private array $processors = [];
@@ -317,6 +321,8 @@ final class Dotenv
     /**
      * Returns a report with source tracking, types, override and encryption info.
      * Values are reported decrypted; callers that print it must mask secrets.
+     * `encrypted` says how the file stored the value: it is false for a value
+     * that refers to an encrypted one.
      *
      * @return array<string, array{source: string, rawValue: string, type: string, value: mixed, overridden: bool, encrypted: bool}>
      */
@@ -336,6 +342,17 @@ final class Dotenv
         }
 
         return $report;
+    }
+
+    /**
+     * Whether a loaded value is stored encrypted, or was built by reference
+     * from one that is, directly or through other variables.
+     *
+     * @internal For the CLI, which masks these values.
+     */
+    public function exposesEncryptedValue(string $name): bool
+    {
+        return isset($this->encryptedNames()[$name]);
     }
 
     // ── Cache ────────────────────────────────────────────────────────────
@@ -486,18 +503,33 @@ final class Dotenv
             return;
         }
 
-        $parsed = $this->parser->parse(
+        $references = new ReferenceResolver($this->interpolationContext(), $this->encryptedNames());
+        $parsed = $this->parser->parseWith(
             content: $content,
             filePath: $filePath,
             strictNames: $this->configuration->strictNames,
-            context: $this->interpolationContext(),
+            references: $references,
         );
 
         $source = basename($filePath);
 
         foreach ($parsed as $name => $value) {
-            $this->setVariable(name: $name, sourceValue: $value, source: $source);
+            $this->setVariable(name: $name, sourceValue: $value, source: $source, derivedFromEncrypted: isset($references->derived[$name]));
         }
+    }
+
+    /** @return array<string, true> Names of the loaded variables stored encrypted or built from one that is. */
+    private function encryptedNames(): array
+    {
+        $names = $this->derivedFromEncrypted;
+
+        foreach ($this->variables as $name => $variable) {
+            if ($variable->encrypted) {
+                $names[$name] = true;
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -522,7 +554,7 @@ final class Dotenv
         );
     }
 
-    private function setVariable(string $name, string $sourceValue, string $source): void
+    private function setVariable(string $name, string $sourceValue, string $source, bool $derivedFromEncrypted = false): void
     {
         if (!$this->accepts($name)) {
             return;
@@ -546,6 +578,11 @@ final class Dotenv
             overridden: isset($this->variables[$name]),
             encrypted: $encrypted,
         );
+        unset($this->derivedFromEncrypted[$name]);
+
+        if ($derivedFromEncrypted) {
+            $this->derivedFromEncrypted[$name] = true;
+        }
 
         $this->publish($name, $value);
     }

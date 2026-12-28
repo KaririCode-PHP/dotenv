@@ -76,7 +76,8 @@ exit($exitCode);
  */
 function commandDebug(array $options): int
 {
-    $debug = bootProject($options)->debug();
+    $dotenv = bootProject($options);
+    $debug = $dotenv->debug();
 
     if ($debug === []) {
         stdout('No variables loaded.');
@@ -89,7 +90,7 @@ function commandDebug(array $options): int
     stdout(str_repeat('─', 72));
 
     foreach ($debug as $name => $info) {
-        if ($info['encrypted'] && !$reveal) {
+        if (!$reveal && $dotenv->exposesEncryptedValue($name)) {
             $display = '[encrypted]';
         } else {
             $display = is_scalar($info['value']) || $info['value'] === null
@@ -397,7 +398,7 @@ function commandHelp(string $error = ''): int
     stdout('Usage: kariricode-dotenv <command> [arguments] [options]');
     stdout('');
     stdout('Commands:');
-    stdout('  debug               List loaded variables (encrypted values masked; --reveal shows them)');
+    stdout('  debug               List loaded variables (encrypted values and those built from them masked; --reveal shows them)');
     stdout('  validate            Validate against --schema=<file> or .env.example');
     stdout('  encrypt [file]      Encrypt values (--key=<hex>, or a new key is generated)');
     stdout('  decrypt [file]      Decrypt values (--key=<hex> or DOTENV_PRIVATE_KEY)');
