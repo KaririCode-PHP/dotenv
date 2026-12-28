@@ -44,7 +44,7 @@ File-path arguments of `encrypt`, `decrypt`, `diff` and `example:generate` are r
 vendor/bin/kariricode-dotenv debug [--dir] [--env] [--mode] [--reveal]
 ```
 
-Prints every loaded variable with its detected type and the file it came from. Values stored as `encrypted:` are shown as `[encrypted]`, and so is every value whose references read one of them, directly or through other variables, in the same file or an earlier one. Under `--mode=skip-existing` or `overwrite` such a reference may take its value from the process: it is masked when any file of the project stores that name encrypted. `--reveal` shows them all (as plaintext when `DOTENV_PRIVATE_KEY` is set). Values longer than 40 characters are truncated.
+Prints every loaded variable with its detected type and the file it came from. Values stored as `encrypted:` are shown as `[encrypted]`, and so is every value whose references read one of them, directly or through other variables, in the same file or an earlier one. Under `--mode=skip-existing` or `overwrite` such a reference may take its value from the process: it is masked when a file that this run read stores that name encrypted, in the last definition of the name in that file. A name stored encrypted only in a file that was not read, such as the one of another environment, is not known to be secret, and its value is printed. `--reveal` shows them all (as plaintext when `DOTENV_PRIVATE_KEY` is set). Values longer than 40 characters are truncated.
 
 ```
 VARIABLE                       TYPE       SOURCE                   VALUE

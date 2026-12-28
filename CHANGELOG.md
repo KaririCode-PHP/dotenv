@@ -9,7 +9,7 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 - The CLI's `debug` masks a value that refers to an encrypted one, directly or
   through other variables, and also when the process supplies the value of that
   name. It printed the secret inside such a value.
-- A stack trace no longer shows the values, file contents and keys the library's
+- A printed stack trace no longer shows the values, file contents and keys the library's
   methods receive (`#[\SensitiveParameter]`). It did when PHP's
   `zend.exception_ignore_args` was off, its default without a `php.ini`.
 
@@ -25,7 +25,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   empty shell variable; `encrypt` made a new key and used it.
 - `encrypt` uses `DOTENV_PRIVATE_KEY` when `--key` is not given, and refuses a key
   that cannot read the values already encrypted. It could leave a file with the
-  values of two keys, which no longer loads.
+  values of two keys, which no longer loads. A script that relied on a new key
+  while the variable is set must now make one with `keygen` and pass it in `--key`.
 - An integer beyond the range of PHP stays a string. `get()` returned the largest
   or smallest `int` in its place, without an error.
 - A load that throws publishes nothing: `$_ENV`, `$_SERVER`, `putenv()` and
