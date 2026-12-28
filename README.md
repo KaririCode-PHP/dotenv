@@ -56,6 +56,36 @@ composer require kariricode/dotenv
 
 ## Usage
 
+Save this as `demo.php` beside `composer.json` and run `php demo.php`. The example creates its own temporary environment file and removes it afterward.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
+use KaririCode\Dotenv\Dotenv;
+use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+
+$directory = sys_get_temp_dir() . '/dotenv-' . bin2hex(random_bytes(8));
+mkdir($directory, 0700);
+try {
+    file_put_contents($directory . '/.env', "DEMO_PORT=5432\nDEMO_DEBUG=true\n");
+    $dotenv = new Dotenv($directory, new DotenvConfiguration(populateEnv: false, populateServer: false));
+    $dotenv->load();
+
+    assert($dotenv->get('DEMO_PORT') === 5432);
+    assert($dotenv->get('DEMO_DEBUG') === true);
+    echo $dotenv->get('DEMO_PORT'), PHP_EOL;
+} finally {
+    unlink($directory . '/.env');
+    rmdir($directory);
+}
+```
+
+### Using application files
+
 ```php
 // illustrative — reads files or directories of your application
 use KaririCode\Dotenv\Dotenv;
