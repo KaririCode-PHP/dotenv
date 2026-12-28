@@ -89,6 +89,49 @@ final class LoadingSemanticsTest extends IntegrationTestCase
 
     #[Group('fail-closed')]
     #[Test]
+    public function aValueBuiltFromAnEncryptedOneIsKnownAcrossTheCascade(): void
+    {
+        $key = KeyPair::generate()->privateKey;
+        $encryptor = new Encryptor($key);
+        $this->createEnvFile('.env', implode("\n", [
+            'FIRST="' . $encryptor->encrypt('s3cr3t') . '"',
+            'SECOND="' . $encryptor->encrypt('t0k3n') . '"',
+            'DENIED="' . $encryptor->encrypt('h1dd3n') . '"',
+            'FROM_FIRST=${FIRST}',
+            'FROM_DENIED=${DENIED}',
+            'PLAIN=y',
+        ]));
+        $this->createEnvFile('.env.local', "FROM_SECOND=\${SECOND}\nTHROUGH=\${FROM_FIRST}\nFROM_PLAIN=\${PLAIN}\nFROM_DENIED=open");
+
+        $dotenv = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: $key, denyList: ['DENIED']));
+        $dotenv->load();
+        self::assertTrue($dotenv->exposesEncryptedValue('FROM_DENIED'), 'a denied name is still visible to references');
+
+        $dotenv->bootEnv();
+
+        $exposed = array_filter(array_keys($dotenv->variables()), $dotenv->exposesEncryptedValue(...));
+        self::assertEqualsCanonicalizing(['FIRST', 'SECOND', 'FROM_FIRST', 'FROM_SECOND', 'THROUGH'], $exposed);
+        self::assertFalse($dotenv->debug()['FROM_FIRST']['encrypted'], 'the file does not store it encrypted');
+    }
+
+    #[Test]
+    public function plainValuesFromTheCacheAreNotTakenForEncryptedOnes(): void
+    {
+        $this->createEnvFile('.env', 'PLAIN=y');
+        $cache = $this->fixturesDir . '/.env.cache.php';
+        $writer = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite));
+        $writer->load();
+        $writer->dumpCache($cache);
+
+        $reader = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite, cachePath: $cache));
+        $reader->load();
+
+        self::assertSame('cache', $reader->debug()['PLAIN']['source']);
+        self::assertFalse($reader->exposesEncryptedValue('PLAIN'));
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
     public function rejectsUnsafeEnvironmentNames(): void
     {
         $this->expectException(ConfigurationException::class);
