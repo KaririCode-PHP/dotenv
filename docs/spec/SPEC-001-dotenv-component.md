@@ -7,7 +7,7 @@
 | **Conformance Level** | Level 1 (Structural) — P1, P4, P5 |
 | **Quality Spec** | KaririCode Specification 4.11.0 |
 | **PHP** | ≥ 8.4 |
-| **Runtime dependencies** | kariricode/contract ^2.11, kariricode/exception ^2.0.3 or ^3.0 (ext-openssl optional, for encryption) |
+| **Runtime dependencies** | kariricode/contract ^2.11, kariricode/exception ^3.0 (ext-openssl optional, for encryption) |
 | **Date** | 2026-09-29 · revised 2026-11-28 (Spec V4.3.3 conformance) |
 
 ---
