@@ -16,7 +16,35 @@ namespace KaririCode\Dotenv\Contract;
  *
  * Example:
  *
- *     $dotenv->validate()->rule(new UrlRule(), 'APP_URL')->assert();
+ * ```php
+ * use KaririCode\Dotenv\Contract\ValidationRule;
+ * use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+ * use KaririCode\Dotenv\Exception\ValidationException;
+ *
+ * $currency = new class implements ValidationRule {
+ *     public function passes(string $value): bool
+ *     {
+ *         return preg_match('/\A[A-Z]{3}\z/', $value) === 1;
+ *     }
+ *
+ *     public function message(): string
+ *     {
+ *         return '{name} must be an ISO 4217 currency code.';
+ *     }
+ * };
+ *
+ * $validator = new EnvironmentValidator(static fn(string $name): string => 'reais');
+ * $validator->rule($currency, 'SHOP_CURRENCY');
+ *
+ * try {
+ *     $validator->assert();
+ * } catch (ValidationException $e) {
+ *     $refused = $e->errors();
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === ['SHOP_CURRENCY must be an ISO 4217 currency code.']);
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

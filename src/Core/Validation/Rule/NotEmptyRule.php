@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new NotEmptyRule()->passes('   '); // false
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\NotEmptyRule;
+ *
+ * $rule = new NotEmptyRule();
+ *
+ * assert($rule->passes('Corner Bakery'));
+ * assert(!$rule->passes('   '));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new IsBooleanRule()->passes('Off'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\IsBooleanRule;
+ *
+ * $rule = new IsBooleanRule();
+ *
+ * assert($rule->passes('Off'));
+ * assert(!$rule->passes('maybe'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

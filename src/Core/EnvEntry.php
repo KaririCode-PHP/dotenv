@@ -18,9 +18,14 @@ namespace KaririCode\Dotenv\Core;
  *
  * Example:
  *
- *     foreach (new EnvFileScanner()->scan($content) as $entry) {
- *         $names[] = $entry->isAssignment() ? $entry->name : null;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\EnvFileScanner;
+ *
+ * [$comment, $port] = new EnvFileScanner()->scan("# database\nexport DB_PORT=5432");
+ *
+ * assert(!$comment->isAssignment());
+ * assert($port->name === 'DB_PORT' && $port->exported && $port->rawValue === '5432');
+ * ```
  *
  * References: SPEC-008. ARFA 1.3 P1: an immutable value.
  *

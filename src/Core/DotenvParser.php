@@ -38,7 +38,18 @@ use KaririCode\Dotenv\Exception\ParseException;
  *
  * Example:
  *
- *     $variables = new DotenvParser()->parse("A=1\nB=\"${A}2\"", '.env'); // ['A' => '1', 'B' => '12']
+ * ```php
+ * use KaririCode\Dotenv\Core\DotenvParser;
+ *
+ * $content = <<<'ENV'
+ *     SHOP_HOST=shop.example.com
+ *     SHOP_URL="https://${SHOP_HOST}/checkout"   # expanded
+ *     ENV;
+ *
+ * $variables = new DotenvParser()->parse($content);
+ *
+ * assert($variables['SHOP_URL'] === 'https://shop.example.com/checkout');
+ * ```
  *
  * References: SPEC-002. ARFA 1.3 P4: any string content, no I/O.
  *

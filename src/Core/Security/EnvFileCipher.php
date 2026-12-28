@@ -30,7 +30,19 @@ use KaririCode\Dotenv\Exception\ParseException;
  *
  * Example:
  *
- *     $result = new EnvFileCipher(new Encryptor($key))->encrypt((string) file_get_contents('.env'));
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Core\Security\EnvFileCipher;
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ *
+ * $cipher = new EnvFileCipher(new Encryptor(KeyPair::generate()->privateKey));
+ * $plain = "# payment gateway\nGATEWAY_TOKEN='tok_1234' # rotate monthly";
+ *
+ * $encrypted = $cipher->encrypt($plain)->content;
+ *
+ * assert(str_starts_with($encrypted, "# payment gateway\nGATEWAY_TOKEN=\"encrypted:"));
+ * assert($cipher->decrypt($encrypted)->content === $plain);
+ * ```
  *
  * References: ADR-004, SPEC-004, SPEC-008. ASVS 5.0 V11 (cryptography).
  *

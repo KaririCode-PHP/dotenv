@@ -18,7 +18,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new IntegerDetector()->detect('8080'); // ValueType::Integer
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\IntegerDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new IntegerDetector();
+ *
+ * assert($detector->detect('8080') === ValueType::Integer);
+ * assert($detector->detect('80.80') === null);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *

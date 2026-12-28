@@ -18,7 +18,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new FloatDetector()->detect('3.14'); // ValueType::Float
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\FloatDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new FloatDetector();
+ *
+ * assert($detector->detect('19.90') === ValueType::Float);
+ * assert($detector->detect('1990') === null);   // no decimal point
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *

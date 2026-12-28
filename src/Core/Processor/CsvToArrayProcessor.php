@@ -19,7 +19,14 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $dotenv->addProcessor('ALLOWED_HOSTS', new CsvToArrayProcessor(','));
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\CsvToArrayProcessor;
+ *
+ * $hosts = new CsvToArrayProcessor()->process('shop.example.com, admin.example.com,', null);
+ *
+ * // every item is kept, the empty one after the last comma too
+ * assert($hosts === ['shop.example.com', 'admin.example.com', '']);
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *

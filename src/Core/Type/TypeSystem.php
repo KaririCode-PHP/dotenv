@@ -40,8 +40,16 @@ use KaririCode\Dotenv\Core\Type\Detector\NullDetector;
  *
  * Example:
  *
- *     $types = new TypeSystem();
- *     $value = $types->resolve('true'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\TypeSystem;
+ *
+ * $types = new TypeSystem();
+ *
+ * assert($types->resolve('true') === true);
+ * assert($types->resolve('5432') === 5432);
+ * assert($types->resolve('["pix"]') === ['pix']);
+ * assert($types->resolve('Corner Bakery') === 'Corner Bakery');
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: values typed, sources kept.
  *

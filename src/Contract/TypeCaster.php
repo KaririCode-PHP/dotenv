@@ -20,7 +20,23 @@ namespace KaririCode\Dotenv\Contract;
  *
  * Example:
  *
- *     $dotenv->addTypeCaster(ValueType::Integer, new IntegerCaster());
+ * ```php
+ * use KaririCode\Dotenv\Contract\TypeCaster;
+ * use KaririCode\Dotenv\Core\Type\TypeSystem;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $cents = new class implements TypeCaster {
+ *     public function cast(string $value): int
+ *     {
+ *         return (int) round((float) $value * 100);
+ *     }
+ * };
+ *
+ * $types = new TypeSystem();
+ * $types->addCaster(ValueType::Float, $cents);
+ *
+ * assert($types->resolve('19.90') === 1990);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure conversion.
  *

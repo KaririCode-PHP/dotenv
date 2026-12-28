@@ -27,9 +27,17 @@ use KaririCode\Dotenv\Exception\EncryptionException;
  *
  * Example:
  *
- *     $encryptor = new Encryptor(KeyPair::generate()->privateKey);
- *     $stored = $encryptor->encrypt('s3cr3t'); // encrypted:…
- *     $plain = $encryptor->decrypt($stored);
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ *
+ * $encryptor = new Encryptor(KeyPair::generate()->privateKey);
+ *
+ * $stored = $encryptor->encrypt('s3cr3t');   // a new nonce each time
+ *
+ * assert(Encryptor::isEncrypted($stored));
+ * assert($encryptor->decrypt($stored) === 's3cr3t');
+ * ```
  *
  * References: ADR-004, SPEC-004. ASVS 5.0 V11 (cryptography).
  *

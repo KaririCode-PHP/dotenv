@@ -20,8 +20,14 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $pair = KeyPair::generate();
- *     echo "DOTENV_PRIVATE_KEY={$pair->privateKey}  # id {$pair->publicId}\n";
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ *
+ * $pair = KeyPair::generate();   // keep privateKey out of the repository
+ *
+ * assert(strlen($pair->privateKey) === 64);
+ * assert(KeyPair::fromPrivateKey($pair->privateKey)->publicId === $pair->publicId);
+ * ```
  *
  * References: ADR-004, SPEC-004. ASVS 5.0 V11 (key management).
  *

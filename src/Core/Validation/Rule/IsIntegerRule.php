@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new IsIntegerRule()->passes('-10'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\IsIntegerRule;
+ *
+ * $rule = new IsIntegerRule();
+ *
+ * assert($rule->passes('-10'));
+ * assert(!$rule->passes('10.5'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

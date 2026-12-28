@@ -18,7 +18,15 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
  *
  * Example:
  *
- *     $dotenv->addProcessor('*_URL', new UrlNormalizerProcessor());
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\UrlNormalizerProcessor;
+ *
+ * $processor = new UrlNormalizerProcessor();
+ *
+ * // the result always ends with exactly one slash
+ * assert($processor->process('https://shop.example.com', null) === 'https://shop.example.com/');
+ * assert($processor->process('https://shop.example.com//', null) === 'https://shop.example.com/');
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *

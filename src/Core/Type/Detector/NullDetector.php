@@ -22,7 +22,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new NullDetector()->detect('(null)'); // ValueType::Null
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\NullDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new NullDetector();
+ *
+ * assert($detector->detect('(null)') === ValueType::Null);
+ * assert($detector->detect('Null') === null);   // only null, NULL and (null)
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *

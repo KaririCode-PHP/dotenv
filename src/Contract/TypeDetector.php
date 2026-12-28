@@ -22,7 +22,28 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     $dotenv->addTypeDetector(new BooleanDetector());
+ * ```php
+ * use KaririCode\Dotenv\Contract\TypeDetector;
+ * use KaririCode\Dotenv\Core\Type\TypeSystem;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $onOff = new class implements TypeDetector {
+ *     public function priority(): int
+ *     {
+ *         return 300;   // asked before the built-in detectors
+ *     }
+ *
+ *     public function detect(string $value): ?ValueType
+ *     {
+ *         return $value === 'enabled' ? ValueType::Boolean : null;
+ *     }
+ * };
+ *
+ * $types = new TypeSystem();
+ * $types->addDetector($onOff);
+ *
+ * assert($types->detect('enabled') === ValueType::Boolean);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *

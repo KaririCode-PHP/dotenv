@@ -27,7 +27,20 @@ namespace KaririCode\Dotenv\Core;
  *
  * Example:
  *
- *     $parsed = new DotenvParser()->parse(content: $content, filePath: '.env.local', context: new InterpolationContext(inherited: $earlier));
+ * ```php
+ * use KaririCode\Dotenv\Core\DotenvParser;
+ * use KaririCode\Dotenv\Core\InterpolationContext;
+ *
+ * $earlier = new InterpolationContext(inherited: ['SHOP_HOST' => 'shop.example.com']);
+ *
+ * $variables = new DotenvParser()->parse(
+ *     content: 'API_URL=https://${SHOP_HOST}/api',
+ *     filePath: '.env.local',
+ *     context: $earlier,
+ * );
+ *
+ * assert($variables === ['API_URL' => 'https://shop.example.com/api']);
+ * ```
  *
  * References: SPEC-002 §6, ADR-006. ARFA 1.3 P1: an immutable value.
  *

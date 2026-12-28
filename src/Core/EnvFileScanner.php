@@ -22,7 +22,17 @@ namespace KaririCode\Dotenv\Core;
  *
  * Example:
  *
- *     $entries = new EnvFileScanner()->scan((string) file_get_contents('.env'));
+ * ```php
+ * use KaririCode\Dotenv\Core\EnvFileScanner;
+ *
+ * $content = "# shop\nSHOP_NAME=\"Corner\nBakery\"\n";
+ *
+ * $entries = new EnvFileScanner()->scan($content);
+ *
+ * // a multi-line value stays one entry, and joining the texts gives the file back
+ * assert($entries[1]->name === 'SHOP_NAME');
+ * assert(implode("\n", array_column($entries, 'text')) === $content);
+ * ```
  *
  * References: SPEC-008, ADR-004. ARFA 1.3 P4: any string content, no I/O.
  *

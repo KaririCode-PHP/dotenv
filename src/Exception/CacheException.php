@@ -26,12 +26,20 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $dotenv->load();
- *         $dotenv->dumpCache(__DIR__ . '/.env.cache.php');
- *     } catch (CacheException $e) {
- *         $unwritable = $e->errorCode === EnvCode::CacheWriteFailed;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Exception\CacheException;
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * try {
+ *     new Dotenv(sys_get_temp_dir())->dumpCache(sys_get_temp_dir() . '/env.cache.php');
+ * } catch (CacheException $e) {
+ *     $refused = $e->errorCode;   // nothing was loaded yet
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === EnvCode::CacheNotLoaded);
+ * ```
  *
  * References: ADR-005, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Runtime family).
  * ARFA 1.3 P5: coded failures.

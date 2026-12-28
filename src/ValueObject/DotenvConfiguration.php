@@ -23,7 +23,19 @@ use KaririCode\Dotenv\Enum\LoadMode;
  *
  * Example:
  *
- *     $config = new DotenvConfiguration(loadMode: LoadMode::Overwrite)->withCachePath(__DIR__ . '/.env.cache.php');
+ * ```php
+ * use KaririCode\Dotenv\Enum\LoadMode;
+ * use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+ *
+ * $defaults = new DotenvConfiguration();
+ *
+ * $production = $defaults
+ *     ->withLoadMode(LoadMode::SkipExisting)
+ *     ->withCachePath('/var/cache/shop/env.php');
+ *
+ * assert($defaults->loadMode === LoadMode::Immutable);
+ * assert($production->cachePath === '/var/cache/shop/env.php');
+ * ```
  *
  * References: ADR-002, SPEC-001. ARFA 1.3 P1: every change is a new instance.
  *

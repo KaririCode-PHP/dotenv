@@ -7,7 +7,8 @@ namespace KaririCode\Dotenv\Core\Cache;
 use KaririCode\Dotenv\Exception\CacheException;
 
 /**
- * OPcache-friendly cache: a PHP file that returns an array.
+ * Keeps loaded variables in a PHP file, so later requests do not parse the .env
+ * files again.
  *
  * OPcache compiles the file once; later requests read it from shared
  * memory with no .env parsing. A cache is only returned by load() when
@@ -28,9 +29,27 @@ use KaririCode\Dotenv\Exception\CacheException;
  *
  * Example:
  *
- *     $cache = new PhpFileCache();
- *     $cache->dump($path, $snapshot);
- *     $snapshot = $cache->load($path); // null when a source changed since
+ * ```php
+ * use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
+ * use KaririCode\Dotenv\Core\Cache\PhpFileCache;
+ *
+ * $path = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(6)) . '.php';
+ *
+ * $cache = new PhpFileCache();
+ * $cache->dump($path, new CacheSnapshot(
+ *     strategy: CacheSnapshot::STRATEGY_LOAD,
+ *     environment: null,
+ *     requestedEnvironment: null,
+ *     sources: [],
+ *     variables: ['SHOP_CURRENCY' => 'BRL'],
+ * ));
+ *
+ * $snapshot = $cache->load($path);
+ * $cache->clear($path);
+ *
+ * assert($snapshot?->variables === ['SHOP_CURRENCY' => 'BRL']);
+ * assert($cache->load($path) === null);
+ * ```
  *
  * References: ADR-005, SPEC-001. ARFA 1.3 P5: the source fingerprint is
  * observable.

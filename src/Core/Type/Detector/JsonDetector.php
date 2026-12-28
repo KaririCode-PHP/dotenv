@@ -18,7 +18,15 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     new JsonDetector()->detect('{"a": 1}'); // ValueType::Json
+ * ```php
+ * use KaririCode\Dotenv\Core\Type\Detector\JsonDetector;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $detector = new JsonDetector();
+ *
+ * assert($detector->detect('{"retries": 3}') === ValueType::Json);
+ * assert($detector->detect('{retries: 3}') === null);
+ * ```
  *
  * References: ADR-003, SPEC-003. ARFA 1.3 P1: pure detection.
  *

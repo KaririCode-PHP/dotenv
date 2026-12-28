@@ -18,7 +18,12 @@ use KaririCode\Dotenv\Contract\VariableProcessor;
  *
  * Example:
  *
- *     $dotenv->addProcessor('*_NAME', new TrimProcessor());
+ * ```php
+ * use KaririCode\Dotenv\Core\Processor\TrimProcessor;
+ *
+ * assert(new TrimProcessor()->process('  Corner Bakery ', null) === 'Corner Bakery');
+ * assert(new TrimProcessor('/')->process('/var/orders/', null) === 'var/orders');
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *

@@ -51,8 +51,32 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  *
  * Example:
  *
- *     $parser = new SchemaParser();
- *     $parser->applyToValidator($parser->parse((string) file_get_contents('.env.schema')), $dotenv->validate());
+ * ```php
+ * use KaririCode\Dotenv\Core\Schema\SchemaParser;
+ * use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+ * use KaririCode\Dotenv\Exception\ValidationException;
+ *
+ * $schema = <<<'SCHEMA'
+ *     [DB_PORT]
+ *     required = true
+ *     type = integer
+ *     min = 1
+ *     max = 65535
+ *     SCHEMA;
+ *
+ * $validator = new EnvironmentValidator(static fn(string $name): string => '70000');
+ * $parser = new SchemaParser();
+ * $parser->applyToValidator($parser->parse($schema), $validator);
+ *
+ * try {
+ *     $validator->assert();
+ * } catch (ValidationException $e) {
+ *     $refused = $e->errors();
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === ['DB_PORT must be between 1 and 65535.']);
+ * ```
  *
  * References: SPEC-006, ADR-008. ARFA 1.3 P5: every rule reported in one
  * pass.

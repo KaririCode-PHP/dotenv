@@ -27,10 +27,21 @@ use KaririCode\Dotenv\Dotenv;
  *
  * Example:
  *
- *     $dotenv = new Dotenv(__DIR__);
- *     $dotenv->bootEnv();
- *     $environment = new DotenvEnvironmentResolver($dotenv);
- *     $dsn = $environment->get('DATABASE_URL') ?? 'sqlite::memory:';
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, "DATABASE_PORT=5432\n");
+ *
+ * $dotenv = new Dotenv(dirname($file), null, basename($file));
+ * $dotenv->load();
+ * unlink($file);
+ * $environment = new DotenvEnvironmentResolver($dotenv);
+ *
+ * assert($environment->get('DATABASE_PORT') === '5432');   // the string, not the int
+ * assert(!$environment->has('PATH'));                      // not loaded from a file
+ * ```
  *
  * References: ADR-011; kariricode/contract 2.9 and later,
  * `Environment\EnvironmentResolver`. ARFA 1.3 P4: components read the

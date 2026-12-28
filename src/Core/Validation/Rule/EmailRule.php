@@ -17,7 +17,14 @@ use KaririCode\Dotenv\Contract\ValidationRule;
  *
  * Example:
  *
- *     new EmailRule()->passes('ops@example.com'); // true
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\EmailRule;
+ *
+ * $rule = new EmailRule();
+ *
+ * assert($rule->passes('orders@example.com'));
+ * assert(!$rule->passes('orders.example.com'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

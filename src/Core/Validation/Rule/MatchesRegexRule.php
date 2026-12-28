@@ -18,7 +18,14 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
  *
  * Example:
  *
- *     new MatchesRegexRule('/\\A[a-f0-9]{32}\\z/')->passes($apiKey);
+ * ```php
+ * use KaririCode\Dotenv\Core\Validation\Rule\MatchesRegexRule;
+ *
+ * $orderNumber = new MatchesRegexRule('/\AORD-\d{6}\z/');
+ *
+ * assert($orderNumber->passes('ORD-004211'));
+ * assert(!$orderNumber->passes('4211'));
+ * ```
  *
  * References: ADR-008, SPEC-005. ARFA 1.3 P5: messages name variables, not
  * values.

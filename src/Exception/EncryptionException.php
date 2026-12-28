@@ -29,11 +29,23 @@ use KaririCode\Exception\ErrorCode;
  *
  * Example:
  *
- *     try {
- *         $plaintext = $encryptor->decrypt($stored);
- *     } catch (EncryptionException $e) {
- *         $tampered = $e->errorCode === EnvCode::DecryptionFailed;
- *     }
+ * ```php
+ * use KaririCode\Dotenv\Core\Security\Encryptor;
+ * use KaririCode\Dotenv\Core\Security\KeyPair;
+ * use KaririCode\Dotenv\Exception\EncryptionException;
+ * use KaririCode\Dotenv\Exception\EnvCode;
+ *
+ * $stored = new Encryptor(KeyPair::generate()->privateKey)->encrypt('s3cr3t');
+ *
+ * try {
+ *     new Encryptor(KeyPair::generate()->privateKey)->decrypt($stored);
+ * } catch (EncryptionException $e) {
+ *     $refused = $e->errorCode;   // another key, or a tampered value
+ * }
+ *
+ * assert(isset($refused));
+ * assert($refused === EnvCode::DecryptionFailed);
+ * ```
  *
  * References: ADR-004, SPEC-004, ADR-010, ADR-012; Spec V4.3.3 §8.4 (Runtime
  * family). ARFA 1.3 P5: coded failures.

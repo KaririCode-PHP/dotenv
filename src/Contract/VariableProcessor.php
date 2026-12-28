@@ -18,7 +18,27 @@ namespace KaririCode\Dotenv\Contract;
  *
  * Example:
  *
- *     $dotenv->addProcessor('*_HOSTS', new CsvToArrayProcessor());
+ * ```php
+ * use KaririCode\Dotenv\Contract\VariableProcessor;
+ * use KaririCode\Dotenv\Dotenv;
+ *
+ * $toCents = new class implements VariableProcessor {
+ *     public function process(string $rawValue, mixed $typedValue): int
+ *     {
+ *         return (int) round((float) $typedValue * 100);
+ *     }
+ * };
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, "SHIPPING_FEE=12.50\n");
+ *
+ * $dotenv = new Dotenv(dirname($file), null, basename($file));
+ * $dotenv->addProcessor('*_FEE', $toCents);
+ * $dotenv->load();
+ * unlink($file);
+ *
+ * assert($dotenv->get('SHIPPING_FEE') === 1250);
+ * ```
  *
  * References: SPEC-007. ARFA 1.3 P1: values transform, the source stays.
  *

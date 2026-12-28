@@ -21,8 +21,22 @@ use KaririCode\Dotenv\Enum\ValueType;
  *
  * Example:
  *
- *     $variable = $dotenv->variables()['APP_DEBUG'];
- *     $fromFile = $variable->source; // the path of the file that set it
+ * ```php
+ * use KaririCode\Dotenv\Dotenv;
+ * use KaririCode\Dotenv\Enum\ValueType;
+ *
+ * $file = tempnam(sys_get_temp_dir(), 'env');
+ * file_put_contents($file, "SHOP_DEBUG=off\n");
+ *
+ * $dotenv = new Dotenv(dirname($file), null, basename($file));
+ * $dotenv->load();
+ * unlink($file);
+ * $variable = $dotenv->variables()['SHOP_DEBUG'];
+ *
+ * assert($variable->value === false && $variable->rawValue === 'off');
+ * assert($variable->type === ValueType::Boolean);
+ * assert($variable->source === basename($file));
+ * ```
  *
  * References: ADR-002, SPEC-001. ARFA 1.3 P1: an immutable value.
  *
