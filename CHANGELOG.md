@@ -21,6 +21,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ### Documentation
 
+- `IsBooleanRule` states that `1` and `0` pass the rule and load as integers;
+  the Quick Start of `Dotenv` imports `env()`.
 - The README opens with what the library is for, its use cases and its feature
   families (Specification 4.11.0 §17.2, E-101).
 

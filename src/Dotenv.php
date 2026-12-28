@@ -41,6 +41,8 @@ use KaririCode\Dotenv\ValueObject\EnvironmentVariable;
  * // illustrative — reads files or directories of your application
  * use KaririCode\Dotenv\Dotenv;
  *
+ * use function KaririCode\Dotenv\env;
+ *
  * $dotenv = new Dotenv('/path/to/project');
  * $dotenv->load();
  *
