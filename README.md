@@ -10,10 +10,21 @@
 
 Loads .env files with type casting, encrypted values, a validation DSL, an OPcache-friendly cache and a CLI.
 
-`.env` loader with automatic type casting, per-value AES-256-GCM encryption, a validated OPcache-friendly cache, batch validation (fluent DSL and schema files), environment-aware cascade loading, variable processors, allow/deny filtering, introspection and a CLI.
+Configuration that lives in the environment arrives as text, from several files,
+and a missing value is often found only when a request needs it. This library
+reads the `.env` files of a project, turns each value into the PHP type it means,
+checks them all at once at start-up and can keep the secret ones encrypted in the
+file. Use it to boot a web application, a worker or a command-line tool with
+different settings per environment, to stop a deploy whose configuration is
+incomplete, to commit a `.env` whose secrets only the server can read, or to
+compare and document environment files from a shell.
+
+It works in any PHP 8.4 project, without a framework and without a running
+service. Encryption needs `ext-openssl`; the rest needs no extra extension.
 
 ## Contents
 
+- [Overview](#overview)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -27,6 +38,7 @@ Loads .env files with type casting, encrypted values, a validation DSL, an OPcac
 - [Processors and filtering](#processors-and-filtering)
 - [CLI](#cli)
 - [Limits](#limits)
+- [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -36,9 +48,73 @@ Loads .env files with type casting, encrypted values, a validation DSL, an OPcac
 - [Changelog](#changelog)
 - [License](#license)
 
+## Overview
+
+A `Dotenv` object reads the files of one directory, resolves the references
+between variables, decrypts, casts and stores each value, and copies the text to
+`$_ENV` and `$_SERVER` unless you turn that off. You then read a value with
+`$dotenv->get()` or the `env()` function. What happens when the process already
+defines a variable is a choice you make, and the default is to stop.
+
+| You want to | Use | See |
+|---|---|---|
+| read `DB_PORT` as an integer and `APP_DEBUG` as a boolean | `load()` and `get()` | [Usage](#usage) |
+| keep defaults, local overrides and one file per environment | `bootEnv()` | [Load modes and cascade](#load-modes-and-cascade) |
+| let the variables of the server or container win over the file | `LoadMode::SkipExisting` | [Load modes and cascade](#load-modes-and-cascade) |
+| stop at start-up with a list of everything that is missing or wrong | `validate()` or a `.env.schema` file | [Validation](#validation) |
+| commit a `.env` file without its secrets in plain text | `encrypt` on the command line and `DOTENV_PRIVATE_KEY` on the server | [Encryption](#encryption) |
+| skip parsing on each request in production | `cache:dump` in the deploy and `cachePath` in the application | [Production cache](#production-cache) |
+| turn `10.0.0.1, 10.0.0.2` into a list | a processor | [Processors and filtering](#processors-and-filtering) |
+| find out which file set a variable, or how two files differ | `debug` and `diff` on the command line | [CLI](#cli) |
+
+**Boundaries.** The library reads local files and the process environment; it
+does not fetch secrets from a remote vault. The application keeps the encryption
+key out of the repository, protects the files and the cache with permissions, and
+decides what to do when validation fails. For configuration in YAML, TOML, INI,
+JSON or PHP files, use
+[`kariricode/configurator`](https://github.com/KaririCode-PHP/configurator).
+
 ## Features
 
-Automatic casting of `true`/`42`/`3.14`/`null`/JSON values; three load modes for pre-existing variables; cascade loading (`.env` → `.env.local` → `.env.{env}` → `.env.{env}.local`); `${VAR}`, `${VAR:-default}`, `${VAR:+alternate}` interpolation, also across files; validation that reports every failure at once; encrypted values decrypted transparently at load; a cache that never serves stale values and never stores plaintext secrets; a CLI whose `encrypt`/`decrypt` never change what the application loads.
+- **Loading.** One file or several by name, required (`load()`) or optional
+  (`safeLoad()`), or the cascade `.env`, `.env.local`, `.env.{env}`,
+  `.env.{env}.local` (`bootEnv()`).
+  [Load modes and cascade](#load-modes-and-cascade)
+- **Variables the process already has.** Three modes: stop with an exception (the
+  default), let the file win, or let the process win.
+  [Load modes and cascade](#load-modes-and-cascade)
+- **Types.** Booleans, integers, floats, `null`, JSON objects and arrays are
+  recognized from the text. Casting can be turned off, and your own detectors and
+  casters added. [Type casting](#type-casting)
+- **References.** `${VAR}`, `${VAR:-default}` and `${VAR:+alternate}`, within a
+  file, between files and to the process environment.
+  [Variable interpolation](#variable-interpolation)
+- **Validation.** Presence, not empty, integer, boolean, numeric, range, allowed
+  values, regular expression, URL, e-mail and your own rules, as chained calls or
+  in a schema file. Every failure is reported in one exception.
+  [Validation](#validation)
+- **Encrypted values.** AES-256-GCM for each value, decrypted while loading. The
+  file keeps its names, comments and layout. [Encryption](#encryption)
+- **Cache.** A PHP file that OPcache can keep in memory. It is ignored when a
+  source file changed, and its values are encrypted when a key is set.
+  [Production cache](#production-cache)
+- **Processors.** Split a list, decode base64, trim, end a URL with one slash, or
+  run your own transformation, on one variable or on a name pattern.
+  [Processors and filtering](#processors-and-filtering)
+- **Allow and deny lists.** Name patterns decide which variables of a file are
+  loaded. [Processors and filtering](#processors-and-filtering)
+- **Inspection.** `variables()` and `debug()` give the source file, the type and
+  whether a value was overridden or encrypted.
+  [SPEC-001](docs/spec/SPEC-001-dotenv-component.md)
+- **Command line.** Nine commands to inspect, validate, encrypt, decrypt, cache,
+  compare and document environment files. [CLI](#cli)
+- **Integration through a contract.** `DotenvEnvironmentResolver` gives the loaded
+  values to any component that takes the `EnvironmentResolver` interface of
+  `kariricode/contract`. [Usage](#read-the-values-through-a-contract)
+- **Parts for your own tools.** The parser, the scanner that preserves comments
+  and layout, the file cipher, the schema parser and the cache work without
+  loading anything into the process.
+  [SPEC-001](docs/spec/SPEC-001-dotenv-component.md)
 
 ## Requirements
 
@@ -99,7 +175,9 @@ env('DB_PORT');     // int(5432)    from DB_PORT=5432
 env('CACHE_TTL');   // null         from CACHE_TTL=null
 ```
 
-Every library error implements `KaririCode\Dotenv\Exception\DotenvException`, so one `catch` covers them all. Each also belongs to one kariricode/contract exception family (Validation, NotFound, Configuration or Runtime) and carries a code from block 2700–2799 in `$errorCode`; its message starts with `[ENV_<code>]` and never contains a value, a key or a payload (ADR-010).
+`env()` reads `$_ENV`, `$_SERVER` and `getenv()` and applies the built-in types. `$dotenv->get()` reads what this instance loaded, with your own detectors, casters and processors applied.
+
+### Read the values through a contract
 
 Components that read the environment through kariricode/contract can take the loaded values from `Integration\DotenvEnvironmentResolver`:
 
@@ -218,23 +296,56 @@ Built-in processors: `CsvToArrayProcessor`, `Base64DecodeProcessor`, `TrimProces
 
 ## CLI
 
-```
+```text
 vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump | cache:clear | diff | example:generate | keygen
 ```
 
-`debug` masks encrypted values unless `--reveal`; `example:generate` never copies secret material; `encrypt` skips values with references. See [SPEC-008](docs/spec/SPEC-008-cli.md).
+| Command | What it does |
+|---|---|
+| `debug` | lists each variable with its type, source file and value; values stored encrypted are masked unless `--reveal` |
+| `validate` | checks the environment against `--schema=<file>`, or that every name in `.env.example` is defined |
+| `encrypt`, `decrypt` | rewrite the values of a file in place or to `--output`; `encrypt` skips values with references |
+| `cache:dump`, `cache:clear` | write or remove the production cache |
+| `diff` | compares the parsed values of two files |
+| `example:generate` | writes `.env.example` with the names and comments, never the values |
+| `keygen` | prints a new encryption key |
+
+`--dir`, `--env` and `--mode` choose the project, the environment and the load mode for `debug`, `validate` and `cache:dump`. See [SPEC-008](docs/spec/SPEC-008-cli.md).
 
 ## Limits
 
+- An encrypted value loaded without a key stays the literal text `encrypted:…`, and no error is raised ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
+- Decrypted values are copied to `$_ENV` and `$_SERVER` by default, where a dump of either shows them; set `populateEnv` and `populateServer` to `false` and read with `get()` to avoid it.
+- The `debug` command masks only values stored encrypted: a plain secret, or a value that references an encrypted one, is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
+- The `encrypt` command skips a value that contains a `${VAR}` reference, so a secret written next to one stays in plain text; the command lists what it skipped ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
+- Without a key, the production cache holds the values as plain text ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
+- In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
 - A variable blocked by `denyList` is not loaded, but a reference to it from an allowed variable still receives the file's value ([code review](docs/CODE-REVIEW.md)).
 - The production cache checks freshness by file metadata: an in-place edit that keeps the size, the second and the inode is not detected ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - With OPcache's `validate_timestamps=0`, PHP-FPM must be reloaded after `cache:dump` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - Type detection gives a value one type by priority: there are no composite types, and `"true"` is always a boolean ([ADR-003](docs/adr/ADR-003-type-system.md)).
 - Tested on Linux with the PHP CLI only; Windows, macOS and PHP-FPM are not exercised ([code review](docs/CODE-REVIEW.md)).
 
+## Errors
+
+Every library error implements `KaririCode\Dotenv\Exception\DotenvException`, so one `catch` covers them all. Each also belongs to one kariricode/contract exception family and carries an `EnvCode` case in `$errorCode`; its message starts with `[ENV_<code>]` and never contains the value of a variable, a key or a payload ([ADR-010](docs/adr/ADR-010-exceptions-on-the-family-bases.md)).
+
+| Exception (family) | Codes | Raised when |
+|---|---|---|
+| `ParseException` (Validation) | 2700, 2701 | a variable name is invalid or a quote is not closed |
+| `FileNotFoundException` (NotFound) | 2710 | a required file or schema is missing or unreadable |
+| `ImmutableException` (Runtime) | 2711 | the process already defines a variable and the mode is `Immutable` |
+| `ConfigurationException` (Configuration) | 2720–2725 | an environment name, separator, option, pattern or key is invalid |
+| `ValidationException` (Validation) | 2730–2732 | variables are missing, rules fail or a schema type is unknown; `errors()` lists every failure |
+| `ConversionException` (Validation) | 2740, 2741 | a value is not valid base64, or not the JSON structure expected |
+| `EncryptionException` (Runtime) | 2750–2752 | a value cannot be encrypted, or a payload is malformed, altered or read with the wrong key |
+| `CacheException` (Runtime) | 2760, 2761 | the cache file cannot be written, or nothing was loaded before the dump |
+
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). The quality record of the prior released revision is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 2 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+
+The records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -252,9 +363,10 @@ The 53 public types tagged `@api` are covered: within 5.x, a release does not re
 
 ## Development
 
-The current engineering target is Specification 4.10.3; the declared 4.8.1 conformance is unchanged and the new target does not establish admission. Its quality gates run through the signed and admitted 1.14.2 release of [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`), which installs the toolchain pinned in `devkit.php` into `.kcode/` (ADR-009); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`). Install once the release that [ci.yml](.github/workflows/ci.yml) pins by version and SHA-256, then run the commands below ([ADR-009](docs/adr/ADR-009-toolchain-through-kcode.md)); [CONTRIBUTING.md](CONTRIBUTING.md) has the setup.
 
 ```bash
+composer install     # the runtime dependencies
 kcode init           # the toolchain pinned in devkit.php, into .kcode/
 composer check       # cs-check, phpstan, psalm, complexity, the three suites, mutation
 composer security    # validate, audit of both locks, secret scan

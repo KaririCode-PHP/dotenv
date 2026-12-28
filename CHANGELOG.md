@@ -14,6 +14,11 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 - Verify DevKit tag and artifact provenance in CI. Remove the abandoned
   cognitive complexity engineering dependency.
 
+### Documentation
+
+- The README opens with what the library is for, its use cases and its feature
+  families (Specification 4.11.0 §17.2, E-101).
+
 ## [5.1.1] — 2026-12-20
 
 ### Documentation

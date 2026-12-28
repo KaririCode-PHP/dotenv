@@ -1,16 +1,16 @@
 # Contributing to KaririCode Dotenv
 
 Part of the KaririCode Framework. Contributions follow **ARFA 1.3 (Level 1)**
-and the **KaririCode Specification V4.10.3**. A pull request is mergeable only
-when the applicable quality and admission gates pass; `composer check` is one part.
+and the **KaririCode Specification** version declared in `composer.json`. A pull
+request is mergeable only when the quality gates below pass; `composer check`
+runs most of them.
 
 ## Requirements
 
 - PHP 8.4+ with ext-openssl (the encryption tests need it) and Composer 2
-- [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`)
-  [1.14.2](https://github.com/KaririCode-PHP/devkit/releases/tag/v1.14.2),
-  with signed tag, digest and provenance verified before installation; PCOV
-  or Xdebug for mutation testing
+- [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`):
+  install once the release that `.github/workflows/ci.yml` pins by version and
+  SHA-256; PCOV or Xdebug for mutation testing
 
 ```bash
 git clone https://github.com/KaririCode-PHP/dotenv.git
