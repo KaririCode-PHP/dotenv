@@ -121,7 +121,7 @@ JSON or PHP files, use
 
 - PHP ^8.4
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.11
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.0.3 || ^3.0
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 
 ## Installation
 
