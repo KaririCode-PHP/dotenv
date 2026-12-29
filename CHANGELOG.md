@@ -4,6 +4,18 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- The package declares KaririCode Specification 4.11.1. Its erratum concerns `kariricode/contract`
+  only, so no rule changes here.
+
+### Fixed
+
+- After 127 texts in one process, `Encryptor::encrypt()` returned values that nobody can open again,
+  when PHP runs with `opcache.jit=tracing` and is older than 8.4.29 or 8.5.14. The JIT is off by
+  default. PHP lost the authentication tag (php-src GH-25359). If such a process has encrypted
+  values, open each of them once. Delete every value that does not open, and encrypt its text again.
+
 ## [5.2.0] — 2026-12-28
 
 ### Changed

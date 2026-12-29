@@ -5,7 +5,7 @@
 | **Version** | 4.5.0 |
 | **ARFA** | 1.3 |
 | **Conformance Level** | Level 1 (Structural) — P1, P4, P5 |
-| **Quality Spec** | KaririCode Specification 4.11.0 |
+| **Quality Spec** | KaririCode Specification 4.11.1 |
 | **PHP** | ≥ 8.4 |
 | **Runtime dependencies** | kariricode/contract ^2.11, kariricode/exception ^3.0 (ext-openssl optional, for encryption) |
 | **Date** | 2026-09-29 · revised 2026-11-28 (Spec V4.3.3 conformance) |
@@ -145,7 +145,7 @@ Messages never contain key material, payloads or decrypted values; paths and nam
         "kariricode": {
             "arfa": { "version": "1.3", "level": 1 },
             "asvs": { "version": "5.0", "level": 2 },
-            "spec": "4.11.0",
+            "spec": "4.11.1",
             "error-code-range": "ENV 2700–2799"
         }
     }
@@ -225,7 +225,7 @@ temporary directory, the CLI as a process) and conformance.
 
 ## 12. Quality Gates
 
-The gates of Specification 4.11.0 §29.1 run through KaririCode Devkit (ADR-009);
+The gates of Specification 4.11.1 §29.1 run through KaririCode Devkit (ADR-009);
 `docs/quality/QD-V433-COMPLIANCE.md` records the measurement of 4.5.0: 412
 tests, PHPStan max and Psalm level 1 with no errors, PER-CS 3.0, the §13
 budgets with an empty baseline, line coverage of 99.34 % and a
