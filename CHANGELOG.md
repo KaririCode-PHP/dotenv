@@ -4,7 +4,7 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
-## [5.2.1] — 2026-12-29
+## [5.2.1] — 2026-12-30
 
 ### Changed
 
