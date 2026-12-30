@@ -4,6 +4,25 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [5.2.1] — 2026-12-30
+
+### Changed
+
+- The package declares KaririCode Specification 4.11.1. Its erratum concerns `kariricode/contract`
+  only, so no rule changes here.
+
+### Fixed
+
+- `Encryptor::encrypt()` could return values that `decrypt()` refuses (ENV_2752), and `dumpCache()`
+  with a key could stop with an "Out of memory" error, when PHP runs with the tracing JIT and is
+  older than 8.4.29 or 8.5.14. PHP lost the authentication tag once it had compiled the method
+  (php-src GH-25359). The JIT is off by default; `opcache.jit` set to `tracing`, `on` or a number
+  such as `1255` turns the tracing JIT on. Releases 4.5.0 to 5.2.0 are affected. A small number of
+  texts does not mean that you are safe: when measured, it began after 27 to 127 texts in one
+  process, and then in every process that shares the OPcache, as the workers of a PHP-FPM pool do.
+  If values were encrypted with such a PHP, open each of them once. Delete every value that does
+  not open, and encrypt its text again.
+
 ## [5.2.0] — 2026-12-28
 
 ### Changed
