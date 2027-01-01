@@ -61,7 +61,7 @@ final class CliTest extends IntegrationTestCase
 
         self::assertSame(1, $code);
         self::assertSame('', $out);
-        self::assertSame("✗ [ENV_2752] Decryption failed — wrong key or corrupted payload.\n", $err);
+        self::assertSame("✗ [ENV_2752] Decryption failed — wrong key, corrupted payload, or the value of another variable.\n", $err);
     }
 
     #[Test]
@@ -75,7 +75,7 @@ final class CliTest extends IntegrationTestCase
         self::assertSame(0, $code);
         self::assertStringNotContainsString('Generated new encryption key', $out);
         self::assertStringNotContainsString($key, $out);
-        self::assertSame('secret', new Encryptor($key)->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A']));
+        self::assertSame('secret', new Encryptor($key)->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A'], 'A'));
     }
 
     #[Test]
@@ -87,7 +87,7 @@ final class CliTest extends IntegrationTestCase
 
         self::assertSame(0, $code);
         self::assertSame(1, preg_match('/^DOTENV_PRIVATE_KEY=([0-9a-f]{64})$/m', $out, $matches));
-        self::assertSame('secret', new Encryptor($matches[1])->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A']));
+        self::assertSame('secret', new Encryptor($matches[1])->decrypt(new DotenvParser()->parse((string) file_get_contents($this->fixturesDir . '/.env'))['A'], 'A'));
     }
 
     /** @return iterable<string, array{string, string, list<string>}> */
@@ -248,6 +248,22 @@ final class CliTest extends IntegrationTestCase
         }
     }
 
+    /** Only the last definition counted, and the value of the process was printed. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function debugMasksTheProcessValueOfANameThatWasEverStoredEncrypted(): void
+    {
+        $key = $this->generateKey();
+        $this->createEnvFile('.env', 'LOCKED="' . new Encryptor($key)->encrypt('in-the-file') . "\"\nLOCKED=open\nDIRECT=\${LOCKED}\nDERIVED=\${LOCKED}\nDERIVED=open\nTHROUGH=\${DERIVED}");
+
+        [$code, $out] = $this->runCli(['debug', '--mode=skip-existing'], ['DOTENV_PRIVATE_KEY' => $key, 'LOCKED' => 'hunter2', 'DERIVED' => 'hunter2']);
+
+        self::assertSame(0, $code);
+        self::assertStringNotContainsString('hunter2', $out);
+        self::assertMatchesRegularExpression('/^DIRECT .* \[encrypted\]$/m', $out);
+        self::assertMatchesRegularExpression('/^THROUGH .* \[encrypted\]$/m', $out);
+    }
+
     #[Test]
     public function validateWithSchemaListsEveryError(): void
     {
@@ -396,5 +412,38 @@ final class CliTest extends IntegrationTestCase
         fclose($pipes[2]);
 
         return [proc_close($process), $stdout, $stderr];
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function twoEncryptedValuesThatWereSwappedAreRefused(): void
+    {
+        $key = $this->generateKey();
+        $this->createEnvFile('.env', "DB_PASSWORD=first\nAPI_KEY=second");
+        [$code] = $this->runCli(['encrypt', '.env', "--key={$key}"]);
+        self::assertSame(0, $code);
+        $lines = explode("\n", (string) file_get_contents($this->fixturesDir . '/.env'));
+        self::assertMatchesRegularExpression('/\ADB_PASSWORD="(encrypted:v2:.+)"\z/', $lines[0]);
+        file_put_contents($this->fixturesDir . '/.env', strtr(implode("\n", $lines), ['DB_PASSWORD' => 'API_KEY', 'API_KEY' => 'DB_PASSWORD']));
+
+        [$code, $out, $err] = $this->runCli(['debug', '--reveal'], ['DOTENV_PRIVATE_KEY' => $key]);
+
+        self::assertSame([1, "✗ [ENV_2752] Decryption failed — wrong key, corrupted payload, or the value of another variable.\n"], [$code, $err]);
+        self::assertStringNotContainsString('first', $out);
+    }
+
+    /** Each file has its own nonce, so only the plain values can be compared. */
+    #[Test]
+    public function diffComparesTheValuesOfBothFormats(): void
+    {
+        $key = $this->generateKey();
+        $encryptor = new Encryptor($key);
+        $this->createEnvFile('a.env', 'SAME="' . $encryptor->encrypt('one') . '"' . "\n" . 'OTHER="' . $encryptor->encrypt('two', 'OTHER') . '"');
+        $this->createEnvFile('b.env', 'SAME="' . $encryptor->encrypt('one', 'SAME') . '"' . "\n" . 'OTHER="' . $encryptor->encrypt('three', 'OTHER') . '"');
+
+        [, $out] = $this->runCli(['diff', 'a.env', 'b.env'], ['DOTENV_PRIVATE_KEY' => $key]);
+
+        self::assertStringContainsString('OTHER', $out);
+        self::assertStringNotContainsString('SAME', $out);
     }
 }

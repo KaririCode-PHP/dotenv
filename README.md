@@ -260,7 +260,7 @@ $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(encryptionKey: $key));
 $dotenv->load();   // or set DOTENV_PRIVATE_KEY in the process environment
 ```
 
-Values become `encrypted:<base64(nonce ‖ ciphertext ‖ tag)>`. Other values can reference encrypted ones and receive the plaintext. See [SPEC-004](docs/spec/SPEC-004-encryption.md) and [ADR-004](docs/adr/ADR-004-encryption-format.md).
+Values become `encrypted:v2:<base64(nonce ‖ ciphertext ‖ tag)>`, bound to the name of their variable. Other values can reference encrypted ones and receive the plaintext. See [SPEC-004](docs/spec/SPEC-004-encryption.md) and [ADR-004](docs/adr/ADR-004-encryption-format.md).
 
 ## Production cache
 
@@ -318,11 +318,10 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 - An encrypted value loaded without a key stays the literal text `encrypted:…`, and no error is raised ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - Decrypted values are copied to `$_ENV` and `$_SERVER` by default, where a dump of either shows them; set `populateEnv` and `populateServer` to `false` and read with `get()` to avoid it.
 - The `debug` command masks encrypted values and the values that refer to them; a secret stored as plain text is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
-- The name of a variable is not part of its encryption: two encrypted values swapped in a file are both accepted ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
+- A value that a release before 5.3 encrypted is not bound to the name of its variable: two of them swapped in a file are both accepted. Run `decrypt` and `encrypt` to write them in the present format, which an older release cannot read. To rename a variable, decrypt the file first ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - The `encrypt` command skips a value that contains a `${VAR}` reference, so a secret written next to one stays in plain text; the command lists what it skipped ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
-- Without a key, the production cache holds the values as plain text, in a file created with the default permissions, not with those of `.env` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
-- The production cache does not record `allowList`, `denyList` and `strictNames`: written with narrower settings than the application's, it lacks variables without an error. Dump it with the configuration of the application.
-- In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value. A header that is not valid, such as `[DB_PORT` without its bracket, is ignored with its rules ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
+- Without a key, the production cache holds the values as plain text. Only who may read every file that it was built from may read it; when another user runs the application, give that user the right, or dump the cache as that user: the application parses the files when it cannot read the cache ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
+- In a schema file, a range is checked only when both `min` and `max` are present, and `default` is documentation: it sets no value. Rules before the first header are ignored ([SPEC-006](docs/spec/SPEC-006-schema-format.md)).
 - A variable blocked by `denyList` is not loaded, but a reference to it from an allowed variable still receives the file's value ([code review](docs/CODE-REVIEW.md)).
 - The production cache checks freshness by file metadata: an in-place edit that keeps the size, the second and the inode is not detected ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).
 - With OPcache's `validate_timestamps=0`, PHP-FPM must be reloaded after `cache:dump` ([ADR-005](docs/adr/ADR-005-opcache-cache.md)).

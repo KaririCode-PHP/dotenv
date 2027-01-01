@@ -78,6 +78,7 @@ final readonly class DotenvParser
         string $content,
         string $filePath = '.env',
         bool $strictNames = false,
+        #[\SensitiveParameter]
         InterpolationContext $context = new InterpolationContext(),
     ): array {
         return $this->parseWith(content: $content, filePath: $filePath, strictNames: $strictNames, references: new ReferenceResolver($context));
@@ -93,7 +94,7 @@ final readonly class DotenvParser
      *
      * @throws ParseException On syntax errors (invalid name, unterminated quote).
      */
-    public function parseWith(#[\SensitiveParameter] string $content, string $filePath, bool $strictNames, ReferenceResolver $references): array
+    public function parseWith(#[\SensitiveParameter] string $content, string $filePath, bool $strictNames, #[\SensitiveParameter] ReferenceResolver $references): array
     {
         $lines = $this->normalizeLines($content);
         $escapedDollar = $this->escapedDollarToken($content);
@@ -170,7 +171,7 @@ final readonly class DotenvParser
      *
      * @return array{0: string, 1: int<0, max>} Tuple of [parsed value, additional lines consumed].
      */
-    private function parseValue(#[\SensitiveParameter] string $rawValue, int $currentLine, ValueContext $values): array
+    private function parseValue(#[\SensitiveParameter] string $rawValue, int $currentLine, #[\SensitiveParameter] ValueContext $values): array
     {
         if ($rawValue === '') {
             return ['', 0];
@@ -195,7 +196,7 @@ final readonly class DotenvParser
      *
      * @return array{0: string, 1: int<0, max>}
      */
-    private function parseDoubleQuoted(#[\SensitiveParameter] string $rawValue, int $currentLine, ValueContext $values): array
+    private function parseDoubleQuoted(#[\SensitiveParameter] string $rawValue, int $currentLine, #[\SensitiveParameter] ValueContext $values): array
     {
         $segment = substr($rawValue, 1);
         $result = '';
@@ -272,7 +273,7 @@ final readonly class DotenvParser
         return [substr(string: $rawValue, offset: 1, length: $closingPos - 1), 0];
     }
 
-    private function parseUnquoted(#[\SensitiveParameter] string $rawValue, ValueContext $values): string
+    private function parseUnquoted(#[\SensitiveParameter] string $rawValue, #[\SensitiveParameter] ValueContext $values): string
     {
         // Strip inline comment: `#` preceded by whitespace
         // The line is trimmed and the pattern takes the whitespace before
@@ -286,7 +287,7 @@ final readonly class DotenvParser
      * Expands every reference in a single pass (see InterpolationContext
      * for the resolution order). Substituted text is not rescanned.
      */
-    private function expandReferences(#[\SensitiveParameter] string $value, ReferenceResolver $references): string
+    private function expandReferences(#[\SensitiveParameter] string $value, #[\SensitiveParameter] ReferenceResolver $references): string
     {
         if (!str_contains($value, '$')) {
             return $value;

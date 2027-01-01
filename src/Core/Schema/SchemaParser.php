@@ -90,6 +90,8 @@ use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
  */
 final readonly class SchemaParser
 {
+    private const string BYTE_ORDER_MARK = "\u{FEFF}";
+
     /** `[NAME]`, with an optional comment after it. */
     private const string HEADER_PATTERN = '/\A\[\s*([A-Za-z_][^\]\s]*)\s*\]\s*(?:[#;].*)?\z/';
 
@@ -97,13 +99,19 @@ final readonly class SchemaParser
      * Parses a schema file and returns structured rules per variable.
      *
      * @return array<string, array<string, string>> Variable name → directive → value.
+     *
+     * @throws ValidationException When a line starts with `[` and is no valid header: its rules would never run.
      */
     public function parse(string $content): array
     {
         $schema = [];
         $currentSection = null;
 
-        foreach (explode("\n", $content) as $line) {
+        if (str_starts_with($content, self::BYTE_ORDER_MARK)) {
+            $content = substr($content, strlen(self::BYTE_ORDER_MARK));
+        }
+
+        foreach (explode("\n", $content) as $index => $line) {
             $line = trim($line);
 
             // Skip empty lines and comments
@@ -111,10 +119,12 @@ final readonly class SchemaParser
                 continue;
             }
 
-            // Section header: [VAR_NAME]. An invalid one never leaves its directives to the section above it.
+            // Section header: [VAR_NAME]
             if ($line[0] === '[') {
-                $currentSection = preg_match(pattern: self::HEADER_PATTERN, subject: $line, matches: $matches) === 1 ? $matches[1] : null;
-                $schema += $currentSection === null ? [] : [$currentSection => []];
+                $currentSection = preg_match(pattern: self::HEADER_PATTERN, subject: $line, matches: $matches) === 1
+                    ? $matches[1]
+                    : throw ValidationException::schemaHeaderInvalid($index + 1);
+                $schema += [$currentSection => []];
 
                 continue;
             }

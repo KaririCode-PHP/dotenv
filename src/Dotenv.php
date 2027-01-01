@@ -125,11 +125,14 @@ final class Dotenv
     /** @var array<string, true> Names of the loaded variables built from an encrypted one by reference. */
     private array $derivedFromEncrypted = [];
 
-    /** @var array<string, true> Names a file stores encrypted or builds from an encrypted value, loaded or not. */
+    /** @var array<string, true> Names a file stored encrypted or built from an encrypted value in any of its definitions, loaded or not. */
     private array $encryptedInFiles = [];
 
     /** @var array<string, array<string, true>> Name in the files => the process variables its value was read from. */
     private array $readFromProcess = [];
+
+    /** @var array<string, array<string, true>> The same record for every definition of the name, not only the last. */
+    private array $everReadFromProcess = [];
 
     /** @var array<string, string> Values the running load accepted, published when all of it succeeded. */
     private array $unpublished = [];
@@ -363,7 +366,7 @@ final class Dotenv
 
             // The process may hold a name whose definition in a file refers to others
             $followed += $reads;
-            $next = array_intersect_key($this->readFromProcess, $reads);
+            $next = array_intersect_key($this->everReadFromProcess, $reads);
             $reads = array_diff_key(array_merge([], ...array_values($next)), $followed);
         }
 
@@ -391,7 +394,7 @@ final class Dotenv
 
         foreach ($this->variables as $name => $variable) {
             $values[$name] = $this->encryptor !== null
-                ? $this->encryptor->encrypt($variable->rawValue)
+                ? $this->encryptor->encrypt($variable->rawValue, $name)
                 : $variable->rawValue;
         }
 
@@ -402,6 +405,7 @@ final class Dotenv
             sources: $this->sourceFiles,
             variables: $values,
             encrypted: $this->encryptor !== null,
+            filters: $this->nameFilters(),
         ));
     }
 
@@ -441,12 +445,13 @@ final class Dotenv
      *
      * @param \Closure(): void $load
      */
-    private function allOrNothing(\Closure $load): void
+    private function allOrNothing(#[\SensitiveParameter] \Closure $load): void
     {
         $variables = $this->variables;
         $derivedFromEncrypted = $this->derivedFromEncrypted;
         $encryptedInFiles = $this->encryptedInFiles;
         $readFromProcess = $this->readFromProcess;
+        $everReadFromProcess = $this->everReadFromProcess;
         $this->unpublished = [];
 
         try {
@@ -456,6 +461,7 @@ final class Dotenv
             $this->derivedFromEncrypted = $derivedFromEncrypted;
             $this->encryptedInFiles = $encryptedInFiles;
             $this->readFromProcess = $readFromProcess;
+            $this->everReadFromProcess = $everReadFromProcess;
 
             throw $failure;
         }
@@ -546,7 +552,7 @@ final class Dotenv
 
     /**
      * The configured cache's snapshot, when the same strategy, environment
-     * request and files wrote it and its values can be decrypted.
+     * request, name filters and files wrote it and its values can be decrypted.
      */
     private function matchingSnapshot(string $strategy, ?string $requested, ?string $basePath): ?CacheSnapshot
     {
@@ -554,8 +560,7 @@ final class Dotenv
         $snapshot = $cachePath === null ? null : new PhpFileCache()->load($cachePath);
 
         if ($snapshot === null
-            || $snapshot->strategy !== $strategy
-            || $snapshot->requestedEnvironment !== $requested
+            || !$snapshot->answers(strategy: $strategy, requestedEnvironment: $requested, filters: $this->nameFilters())
             || ($snapshot->encrypted && $this->encryptor === null)
         ) {
             return null;
@@ -566,6 +571,14 @@ final class Dotenv
             : ($snapshot->sources[0] ?? null) === $basePath;
 
         return $sameFiles ? $snapshot : null;
+    }
+
+    /** What decides which names of the files are loaded: a cache written with other filters holds other variables. */
+    private function nameFilters(): string
+    {
+        $filters = [$this->configuration->allowList, $this->configuration->denyList, $this->configuration->strictNames];
+
+        return hash('sha256', json_encode($filters, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
     }
 
     private function loadFile(string $filePath, bool $required): void
@@ -584,6 +597,7 @@ final class Dotenv
             context: $this->interpolationContext(),
             inheritedSecrets: $this->encryptedNames(),
             inheritedFromProcess: $this->readFromProcess,
+            encryptor: $this->encryptor,
         );
         $parsed = $this->parser->parseWith(
             content: $content,
@@ -595,16 +609,15 @@ final class Dotenv
         $source = basename($filePath);
 
         foreach ($parsed as $name => $value) {
-            $derived = isset($references->derived[$name]);
-
-            if ($derived || Encryptor::isEncrypted($value)) {
-                $this->encryptedInFiles[$name] = true;
-            }
-
-            $this->setVariable(name: $name, sourceValue: $value, source: $source, derivedFromEncrypted: $derived);
+            $this->setVariable(name: $name, sourceValue: $value, source: $source, derivedFromEncrypted: isset($references->derived[$name]));
         }
 
+        $this->encryptedInFiles += $references->everEncrypted;
         $this->readFromProcess = array_replace($this->readFromProcess, $references->readFromProcess);
+
+        foreach ($references->everReadFromProcess as $name => $reads) {
+            $this->everReadFromProcess[$name] = ($this->everReadFromProcess[$name] ?? []) + $reads;
+        }
     }
 
     /** @return array<string, true> Names of the loaded variables stored encrypted or built from one that is. */
@@ -624,7 +637,7 @@ final class Dotenv
     /**
      * References in the next file see: variables already loaded (decrypted),
      * and — under SkipExisting — the pre-existing environment values that
-     * win over the file's own definitions.
+     * win over the file's own definitions. The resolver opens those.
      */
     private function interpolationContext(): InterpolationContext
     {
@@ -634,12 +647,9 @@ final class Dotenv
             $inherited[$name] = $variable->rawValue;
         }
 
-        $encryptor = $this->encryptor;
-
         return new InterpolationContext(
             inherited: $inherited,
             locked: $this->configuration->loadMode === LoadMode::SkipExisting ? $this->preExistingEnvironment() : [],
-            valueFilter: $encryptor === null ? null : static fn(#[\SensitiveParameter] string $value): string => $encryptor->decrypt($value),
         );
     }
 
@@ -651,7 +661,7 @@ final class Dotenv
 
         $encrypted = Encryptor::isEncrypted($sourceValue);
         $value = $encrypted && $this->encryptor !== null
-            ? $this->encryptor->decrypt($sourceValue)
+            ? $this->encryptor->decrypt($sourceValue, $name)
             : $sourceValue;
 
         $type = $this->configuration->typeCasting ? $this->typeSystem->detect($value) : ValueType::String;

@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 
+use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
-use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Exception\EnvCode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -205,5 +206,43 @@ final class EncryptorTest extends TestCase
         proc_close($process);
 
         self::assertSame('every text opens', $output);
+    }
+
+    /** Two values that somebody swapped in the file were both accepted. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aNamedValueOpensUnderItsNameOnly(): void
+    {
+        $stored = new Encryptor($this->hexKey)->encrypt('s3cr3t', 'DB_PASSWORD');
+
+        self::assertStringStartsWith('encrypted:v2:', $stored);
+        self::assertTrue(Encryptor::isEncrypted($stored));
+        self::assertSame('s3cr3t', new Encryptor($this->hexKey)->decrypt($stored, 'DB_PASSWORD'));
+
+        foreach (['API_KEY', 'db_password', '', null] as $name) {
+            try {
+                new Encryptor($this->hexKey)->decrypt($stored, $name);
+                self::fail('another name opened the value');
+            } catch (EncryptionException $refused) {
+                self::assertSame(EnvCode::DecryptionFailed, $refused->errorCode);
+            }
+        }
+    }
+
+    /** The prefix is not encrypted: without it the value is not that of an earlier release. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aNamedValueCannotPassForAnUnnamedOne(): void
+    {
+        $stored = str_replace('encrypted:v2:', 'encrypted:', new Encryptor($this->hexKey)->encrypt('s3cr3t', 'DB_PASSWORD'));
+
+        $this->expectExceptionObject(EncryptionException::decryptionFailed());
+        new Encryptor($this->hexKey)->decrypt($stored, 'DB_PASSWORD');
+    }
+
+    #[Test]
+    public function aValueOfAnEarlierReleaseOpensUnderAnyName(): void
+    {
+        self::assertSame('s3cr3t', new Encryptor($this->hexKey)->decrypt(new Encryptor($this->hexKey)->encrypt('s3cr3t'), 'DB_PASSWORD'));
     }
 }

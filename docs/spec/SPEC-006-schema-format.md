@@ -40,7 +40,7 @@ directive = value
 
 A name in square brackets, optionally followed by a `#` or `;` comment: a letter or `_`, then any characters but whitespace and `]`, so a dotted name such as `[DB.PORT]` is one section. Each section defines rules for one environment variable.
 
-A line that starts with `[` always ends the section above it. When it is not a valid header, such as `[DB_PORT` or `[1DB]`, the directives after it are ignored, without an error. Before 5.1.2 a header with a dot, a hyphen, a space or a comment left its directives to the section above, where they replaced the real rules.
+A line that starts with `[` and is not a valid header, such as `[DB_PORT` or `[1DB]`, is refused with ENV_2732 and the number of the line. Before 5.3 the directives after it were ignored, without an error. A UTF-8 byte order mark at the start of the file is skipped; directives before the first header are ignored.
 
 ### 2.4 Directives
 

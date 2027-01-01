@@ -81,6 +81,14 @@ final class ValidationException extends ValidationBase implements DotenvExceptio
         );
     }
 
+    /** The line is never repeated (E-047). */
+    public static function schemaHeaderInvalid(int $lineNumber): self
+    {
+        $error = "line {$lineNumber} starts with \"[\" and is no section header such as [DB_PORT].";
+
+        return new self(code: EnvCode::SchemaViolation, message: "Schema validation failed: {$error}", errors: [$error]);
+    }
+
     /** The type is never repeated: it is the rejected value (E-047). */
     public static function unknownSchemaType(string $variable): self
     {

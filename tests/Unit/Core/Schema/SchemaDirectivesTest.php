@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv\Tests\Unit\Core\Schema;
 
-use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Schema\SchemaParser;
 use KaririCode\Dotenv\Core\Validation\EnvironmentValidator;
+use KaririCode\Dotenv\Exception\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -58,10 +58,6 @@ final class SchemaDirectivesTest extends TestCase
         yield 'with spaces inside the brackets' => ['[ DB_PORT ]', ['DB_PORT' => ['type' => 'string']]];
         yield 'with a comment' => ['[DB_PORT] # the database', ['DB_PORT' => ['type' => 'string']]];
         yield 'with an INI comment' => ['[DB_PORT];the database', ['DB_PORT' => ['type' => 'string']]];
-        yield 'not closed' => ['[DB_PORT', []];
-        yield 'empty' => ['[]', []];
-        yield 'starting with a digit' => ['[1DB]', []];
-        yield 'with text after it' => ['[DB_PORT] text', []];
     }
 
     /** @param array<string, array<string, string>> $section */
@@ -73,6 +69,35 @@ final class SchemaDirectivesTest extends TestCase
         $schema = new SchemaParser()->parse("[APP_PORT]\nrequired = true\ntype = integer\n{$header}\ntype = string");
 
         self::assertSame(['APP_PORT' => ['required' => 'true', 'type' => 'integer'], ...$section], $schema);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function linesThatAreNoHeader(): iterable
+    {
+        yield 'not closed' => ['[DB_PORT'];
+        yield 'empty' => ['[]'];
+        yield 'starting with a digit' => ['[1DB]'];
+        yield 'with text after it' => ['[DB_PORT] text'];
+    }
+
+    /** The rules under it never ran, and nobody was told. */
+    #[DataProvider('linesThatAreNoHeader')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aLineThatIsNoHeaderIsRefused(string $line): void
+    {
+        $this->expectExceptionObject(ValidationException::schemaHeaderInvalid(4));
+
+        new SchemaParser()->parse("[APP_PORT]\nrequired = true\n\n  {$line}\ntype = integer");
+    }
+
+    /** An editor of Windows writes it, and the first section was lost. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aByteOrderMarkDoesNotHideTheFirstSection(): void
+    {
+        self::assertSame(['DB_PORT' => ['type' => 'integer']], new SchemaParser()->parse("\u{FEFF}[DB_PORT]\r\ntype = integer\r\n"));
+        self::assertSame([], new SchemaParser()->parse("\u{FEFF}"));
     }
 
     #[Group('fail-closed')]

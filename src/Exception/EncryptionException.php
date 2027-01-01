@@ -82,7 +82,7 @@ final class EncryptionException extends RuntimeBase implements DotenvException
 
     public static function decryptionFailed(): self
     {
-        return new self(EnvCode::DecryptionFailed, 'Decryption failed — wrong key or corrupted payload.');
+        return new self(EnvCode::DecryptionFailed, 'Decryption failed — wrong key, corrupted payload, or the value of another variable.');
     }
 
     /**

@@ -53,6 +53,7 @@ final readonly class CacheSnapshot
      * @param list<string> $sources Every file the loader considered, present or absent.
      * @param array<string, string> $variables Name → raw value (`encrypted:` form when $encrypted).
      * @param bool $encrypted True when every value was stored encrypted.
+     * @param string $filters Hash of the name filters that the values passed; a load with other filters parses the files.
      */
     public function __construct(
         public string $strategy,
@@ -61,5 +62,12 @@ final readonly class CacheSnapshot
         public array $sources,
         public array $variables,
         public bool $encrypted = false,
+        public string $filters = '',
     ) {}
+
+    /** Whether the same kind of load wrote it: the strategy, the environment that was asked for and the name filters. */
+    public function answers(string $strategy, ?string $requestedEnvironment, string $filters): bool
+    {
+        return $this->strategy === $strategy && $this->requestedEnvironment === $requestedEnvironment && $this->filters === $filters;
+    }
 }

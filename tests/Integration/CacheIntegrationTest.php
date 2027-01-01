@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv\Tests\Integration;
 
+use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Exception\CacheException;
-use KaririCode\Dotenv\Core\Security\Encryptor;
-use KaririCode\Dotenv\Core\Security\KeyPair;
+use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 
@@ -160,5 +162,62 @@ final class CacheIntegrationTest extends IntegrationTestCase
         }
 
         return new Dotenv($this->fixturesDir, $config);
+    }
+
+    /** @return iterable<string, array{DotenvConfiguration}> what wrote the cache, and lacks a variable of the application */
+    public static function narrowerConfigurations(): iterable
+    {
+        yield 'another allow-list' => [new DotenvConfiguration(loadMode: LoadMode::Overwrite, allowList: ['APP_*'])];
+        yield 'another deny-list' => [new DotenvConfiguration(loadMode: LoadMode::Overwrite, denyList: ['DB_*'])];
+    }
+
+    /** The application started without DB_HOST, and no error said so. */
+    #[DataProvider('narrowerConfigurations')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCacheWrittenWithOtherNameFiltersIsNotUsed(DotenvConfiguration $narrower): void
+    {
+        $this->createEnvFile('.env', "APP_NAME=shop\nDB_HOST=base");
+        $writer = new Dotenv($this->fixturesDir, $narrower);
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+
+        $application = $this->reader(new DotenvConfiguration(loadMode: LoadMode::Overwrite, cachePath: $this->cachePath));
+        $application->load();
+
+        self::assertSame(['shop', 'base'], [$application->get('APP_NAME'), $application->get('DB_HOST')]);
+        self::assertSame('.env', $application->variables()['APP_NAME']->source);
+    }
+
+    #[Test]
+    public function aCacheIsUsedUnderTheSameNameFilters(): void
+    {
+        $this->createEnvFile('.env', "APP_NAME=shop\nDB_HOST=base");
+        $config = new DotenvConfiguration(loadMode: LoadMode::Overwrite, allowList: ['APP_*', "caf\xE9"], strictNames: true, cachePath: $this->cachePath);
+        $writer = new Dotenv($this->fixturesDir, $config);
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+
+        $application = $this->reader($config);
+        $application->load();
+
+        self::assertSame('cache', $application->variables()['APP_NAME']->source);
+    }
+
+    /** Two values of the cache that somebody swapped are refused, as those of a file. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function theValuesOfAnEncryptedCacheAreBoundToTheirNames(): void
+    {
+        $this->createEnvFile('.env', "APP_NAME=shop\nDB_HOST=base");
+        $config = new DotenvConfiguration(loadMode: LoadMode::Overwrite, cachePath: $this->cachePath, encryptionKey: bin2hex(random_bytes(32)));
+        $writer = new Dotenv($this->fixturesDir, $config);
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+        $cache = (string) file_get_contents($this->cachePath);
+        file_put_contents($this->cachePath, strtr($cache, ["'APP_NAME' =>" => "'DB_HOST' =>", "'DB_HOST' =>" => "'APP_NAME' =>"]));
+
+        $this->expectException(EncryptionException::class);
+        $this->reader($config)->load();
     }
 }

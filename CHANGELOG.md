@@ -4,6 +4,36 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Changed
+
+- A schema file with a line that starts with `[` and is no header, such as `[DB_PORT`, is refused with ENV_2732 and the
+  number of the line. Its rules were ignored without an error.
+
+### Fixed
+
+- The production cache records `allowList`, `denyList` and `strictNames`, and is not used with others: written with a
+  narrower configuration, it lacked variables without an error. Dump the cache again after the update; until then the
+  files are parsed.
+- A UTF-8 byte order mark at the start of a schema file no longer hides its first section.
+
+### Security
+
+- `encrypt` binds each value to the name of its variable (`encrypted:v2:`), so two encrypted values that somebody
+  swapped in a file are refused. Values of earlier releases are read as before; run `decrypt` and `encrypt` to bind
+  them. **A release before 5.3 cannot read the new form**: update every application that reads a file before you encrypt
+  it with this release. `Encryptor::encrypt()` and `decrypt()` take the name as an optional argument.
+- The production cache is readable only by who may read every file that it was built from; it was created with the
+  default permissions of the process. **If the user who deploys is not the one who runs the application**, the
+  application may no longer read the cache, and parses the files at each request: dump the cache as the user of the
+  application, or give that user the right to read the files.
+- `debug` masks a value that the process supplies when a file ever stores that name encrypted, not only in its last
+  definition.
+- A tool that dumps the objects in the arguments of a stack trace no longer finds the lines of the file in them.
+
+### Tests
+
+- A second instruction lane, `dotenv-load`, counts a load that parses a file of 200 variables.
+
 ## [5.2.1] — 2026-12-30
 
 ### Changed

@@ -142,6 +142,12 @@ final class ExceptionCatalogTest extends TestCase
             Validation::class,
             "[ENV_2732] Schema validation failed: Unknown type 'uuid' for [ID].",
         ];
+        yield 'schema header invalid' => [
+            static fn(): DotenvException => ValidationException::schemaHeaderInvalid(7),
+            EnvCode::SchemaViolation,
+            Validation::class,
+            '[ENV_2732] Schema validation failed: line 7 starts with "[" and is no section header such as [DB_PORT].',
+        ];
         yield 'unknown schema type' => [
             static fn(): DotenvException => ValidationException::unknownSchemaType('ID'),
             EnvCode::SchemaViolation,
@@ -182,7 +188,7 @@ final class ExceptionCatalogTest extends TestCase
             static fn(): DotenvException => EncryptionException::decryptionFailed(),
             EnvCode::DecryptionFailed,
             Runtime::class,
-            '[ENV_2752] Decryption failed — wrong key or corrupted payload.',
+            '[ENV_2752] Decryption failed — wrong key, corrupted payload, or the value of another variable.',
         ];
         yield 'cache write failed' => [
             static fn(): DotenvException => CacheException::writeFailed('/var/cache/.env.cache.php'),
