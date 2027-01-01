@@ -57,7 +57,9 @@ final readonly class InterpolationContext
      *                                                     (Dotenv uses it to decrypt `encrypted:` values).
      */
     public function __construct(
+        #[\SensitiveParameter]
         public array $inherited = [],
+        #[\SensitiveParameter]
         public array $locked = [],
         public ?\Closure $valueFilter = null,
     ) {}

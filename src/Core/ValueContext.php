@@ -34,9 +34,11 @@ final readonly class ValueContext
      * @param \Closure(string): string $expander Interpolates the references of a value.
      */
     public function __construct(
+        #[\SensitiveParameter]
         public array $lines,
         public string $filePath,
         public string $escapedDollar,
+        #[\SensitiveParameter]
         private \Closure $expander,
     ) {}
 

@@ -54,6 +54,9 @@ final readonly class Encryptor
     private const int KEY_LENGTH = 32;
     private const string PREFIX = 'encrypted:';
 
+    /** A value that is bound to the name of its variable; ":" is no character of Base64, so an older release refuses it. */
+    private const string NAMED_PREFIX = 'encrypted:v2:';
+
     private string $key;
 
     /**
@@ -75,9 +78,14 @@ final readonly class Encryptor
     }
 
     /**
+     * With the name of the variable, the value opens under that name only: GCM
+     * authenticates it, so two values that somebody swapped are refused.
+     *
+     * @param string|null $name Name of the variable; null binds the value to none, as every release before 5.3 did.
+     *
      * @throws EncryptionException When OpenSSL rejects the operation.
      */
-    public function encrypt(#[\SensitiveParameter] string $plaintext): string
+    public function encrypt(#[\SensitiveParameter] string $plaintext, ?string $name = null): string
     {
         $nonce = random_bytes(self::NONCE_LENGTH);
         $tag = '';
@@ -90,7 +98,7 @@ final readonly class Encryptor
             options: OPENSSL_RAW_DATA,
             iv: $nonce,
             tag: $tag,
-            aad: '',
+            aad: $name ?? '',
             tag_length: self::TAG_LENGTH,
         );
 
@@ -100,21 +108,24 @@ final readonly class Encryptor
             throw EncryptionException::encryptionRefused($error === false ? null : $error);
         }
 
-        return self::PREFIX . base64_encode($nonce . $ciphertext . $tag);
+        return ($name === null ? self::PREFIX : self::NAMED_PREFIX) . base64_encode($nonce . $ciphertext . $tag);
     }
 
     /**
      * Decrypts an `encrypted:` payload. Any other value is returned unchanged.
      *
-     * @throws EncryptionException On malformed payloads, a wrong key or tampering.
+     * @param string|null $name Name of the variable that holds the payload; an `encrypted:v2:` one needs it.
+     *
+     * @throws EncryptionException On malformed payloads, a wrong key, tampering or the value of another variable.
      */
-    public function decrypt(#[\SensitiveParameter] string $payload): string
+    public function decrypt(#[\SensitiveParameter] string $payload, ?string $name = null): string
     {
         if (!self::isEncrypted($payload)) {
             return $payload;
         }
 
-        $raw = base64_decode(substr($payload, strlen(self::PREFIX)), true);
+        $isNamed = str_starts_with($payload, self::NAMED_PREFIX);
+        $raw = base64_decode(substr($payload, strlen($isNamed ? self::NAMED_PREFIX : self::PREFIX)), true);
 
         // Empty plaintext is valid in GCM: 12-byte nonce + 0-byte ciphertext + 16-byte tag
         if ($raw === false || strlen($raw) < self::NONCE_LENGTH + self::TAG_LENGTH) {
@@ -128,6 +139,7 @@ final readonly class Encryptor
             options: OPENSSL_RAW_DATA,
             iv: substr(string: $raw, offset: 0, length: self::NONCE_LENGTH),
             tag: substr($raw, -self::TAG_LENGTH),
+            aad: $isNamed ? (string) $name : '',
         );
 
         if ($plaintext === false) {

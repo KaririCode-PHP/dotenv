@@ -6,7 +6,9 @@ namespace KaririCode\Dotenv\Tests\Unit\Core\Cache;
 
 use KaririCode\Dotenv\Core\Cache\CacheSnapshot;
 use KaririCode\Dotenv\Core\Cache\PhpFileCache;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -39,7 +41,7 @@ final class PhpFileCacheTest extends TestCase
     {
         $source = $this->writeSource('.env', 'A=1');
         $path = $this->tempDir . '/.env.cache.php';
-        $snapshot = new CacheSnapshot('bootEnv', 'production', null, [$source], ['A' => '1', 'B' => 'two'], false);
+        $snapshot = new CacheSnapshot('bootEnv', 'production', null, [$source], ['A' => '1', 'B' => 'two'], false, 'filters');
 
         $this->cache->dump($path, $snapshot);
         $loaded = $this->cache->load($path);
@@ -51,6 +53,7 @@ final class PhpFileCacheTest extends TestCase
         self::assertSame([$source], $loaded->sources);
         self::assertSame(['A' => '1', 'B' => 'two'], $loaded->variables);
         self::assertFalse($loaded->encrypted);
+        self::assertSame('filters', $loaded->filters);
     }
 
     #[Test]
@@ -194,5 +197,41 @@ final class PhpFileCacheTest extends TestCase
         file_put_contents($path, $content);
 
         return $path;
+    }
+
+    /** @return iterable<string, array{array<string, int>, int}> the files and their modes, and the mode of the cache */
+    public static function modesOfTheSources(): iterable
+    {
+        yield 'readable by everyone' => [['.env' => 0o644], 0o644];
+        yield 'readable by a group' => [['.env' => 0o640], 0o640];
+        yield 'one for the owner alone' => [['.env' => 0o644, '.env.local' => 0o600], 0o600];
+        yield 'executable by mistake' => [['.env' => 0o755], 0o644];
+        yield 'writable by a group' => [['.env' => 0o664], 0o644];
+        yield 'one that nobody writes to' => [['.env' => 0o444], 0o644];
+        yield 'no file at all' => [[], 0o600];
+    }
+
+    /**
+     * Without a key the cache holds what the files hold, and it was created for everyone to read.
+     *
+     * @param array<string, int> $files
+     */
+    #[DataProvider('modesOfTheSources')]
+    #[Group('fail-closed')]
+    #[RequiresOperatingSystemFamily('Linux')]
+    #[Test]
+    public function theCacheIsReadableByWhoMayReadEveryFile(array $files, int $mode): void
+    {
+        $sources = [$this->tempDir . '/.env.absent'];
+        foreach ($files as $name => $permissions) {
+            $sources[] = $source = $this->writeSource($name, 'A=1');
+            chmod($source, $permissions);
+        }
+        $path = $this->tempDir . '/.env.cache.php';
+
+        $this->cache->dump($path, new CacheSnapshot('load', null, null, $sources, ['A' => '1']));
+
+        self::assertSame($mode, (int) fileperms($path) & 0o777);
+        self::assertSame(['A' => '1'], $this->cache->load($path)?->variables);
     }
 }

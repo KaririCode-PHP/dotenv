@@ -76,8 +76,10 @@ staging:    key_id=a1b2c3d4
 ### 4.1 Encrypted Value
 
 ```
-encrypted:<base64(nonce ‖ ciphertext ‖ tag)>
+encrypted:v2:<base64(nonce ‖ ciphertext ‖ tag)>
 ```
+
+The name of the variable is the additional authenticated data of GCM, so the value opens under that name only: two values that somebody swapped in the file are refused. Releases before 5.3 wrote `encrypted:<base64(…)>` without a name. Every release reads that form, and `Encryptor::encrypt()` without a name still writes it; a release before 5.3 refuses the present form as malformed (ENV_2751).
 
 ### 4.2 Binary Layout
 
@@ -105,7 +107,7 @@ Encryptor::isEncrypted($value); // str_starts_with($value, 'encrypted:')
 
 ```
 Input:   plaintext string
-Output:  "encrypted:" + base64(nonce + ciphertext + tag)
+Output:  "encrypted:v2:" + base64(nonce + ciphertext + tag)
 
 1. Generate 12 random bytes (nonce) via random_bytes(12)
 2. Encrypt using openssl_encrypt():
@@ -113,10 +115,11 @@ Output:  "encrypted:" + base64(nonce + ciphertext + tag)
    - Key: 32-byte binary key
    - IV: nonce (12 bytes)
    - Options: OPENSSL_RAW_DATA
+   - Additional authenticated data: the name of the variable
    - Tag output: 16 bytes
 3. Concatenate: nonce + ciphertext + tag
 4. Base64-encode the concatenation
-5. Prepend "encrypted:" prefix
+5. Prepend "encrypted:v2:" prefix ("encrypted:" without a name)
 ```
 
 ## 6. Decryption Process
@@ -126,7 +129,7 @@ Input:   "encrypted:" + base64_payload
 Output:  plaintext string
 
 1. Verify prefix "encrypted:" — if absent, return value unchanged (passthrough)
-2. Strip prefix, base64_decode the remainder
+2. Strip prefix, "encrypted:v2:" or "encrypted:", base64_decode the remainder
 3. Validate minimum length: ≥ 28 bytes (12 nonce + 0 ciphertext + 16 tag)
 4. Extract:
    - nonce:      bytes[0..11]
@@ -138,6 +141,7 @@ Output:  plaintext string
    - IV: nonce
    - Options: OPENSSL_RAW_DATA
    - Tag: 16-byte tag
+   - Additional authenticated data: the name of the variable for "encrypted:v2:", none otherwise
 6. If openssl_decrypt returns false → throw `EncryptionException::decryptionFailed()`
 7. Return plaintext
 ```
@@ -207,7 +211,7 @@ A key of the wrong size is a `ConfigurationException` (Configuration family); a 
 | `KeyPair::fromPrivateKey()` input is not 64 hex chars | `ConfigurationException::invalidPrivateKey()` | ENV_2725 | "Private key must be a 64-character hex string (256-bit)." |
 | `openssl_encrypt()` fails | `EncryptionException::encryptionRefused($opensslError)` | ENV_2750 | "Encryption failed: OpenSSL could not encrypt the value."; OpenSSL's error is `$opensslError` |
 | Payload is not base64 or shorter than 28 bytes | `EncryptionException::malformedPayload()` | ENV_2751 | "Invalid encrypted payload: malformed base64 or too short." |
-| Wrong key, tampering or corruption (tag mismatch) | `EncryptionException::decryptionFailed()` | ENV_2752 | "Decryption failed — wrong key or corrupted payload." |
+| Wrong key, tampering or corruption (tag mismatch) | `EncryptionException::decryptionFailed()` | ENV_2752 | "Decryption failed — wrong key, corrupted payload, or the value of another variable." |
 
 **Changes in 4.5.0:** 4.4 threw `\InvalidArgumentException` / `\RuntimeException`; the review of 2026-09-29 moved all five failures to `EncryptionException`, and the conformance pass of 2026-11-28 moved the two key errors to `ConfigurationException` and gave every failure its code. Code that catches `DotenvException` covers all of them.
 

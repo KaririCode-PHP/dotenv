@@ -118,7 +118,7 @@ Every exception implements the marker interface `DotenvException`, so `catch (Do
 | `FileNotFoundException` (NotFound) | `forPath()` | 2710 | missing `.env` / schema / CLI input |
 | `ImmutableException` (Runtime) | `alreadyDefined()` | 2711 | Immutable load mode |
 | `ConfigurationException` (Configuration) | `environmentNameInvalid()`, `emptySeparator()`, `optionValueNotAllowed()`, `invalidRegex()`, `invalidEncryptionKey()`, `invalidPrivateKey()` | 2720–2725 | invalid arguments and keys |
-| `ValidationException` (Validation) | `missingRequired()`, `batchErrors()`, `unknownSchemaType()`; `errors()` always lists every message | 2730–2732 | validation, schema |
+| `ValidationException` (Validation) | `missingRequired()`, `batchErrors()`, `schemaHeaderInvalid()`, `unknownSchemaType()`; `errors()` always lists every message | 2730–2732 | validation, schema |
 | `ConversionException` (Validation) | `invalidBase64()`, `jsonStructureExpected()` | 2740–2741 | casters, processors |
 | `EncryptionException` (Runtime) | `encryptionRefused()`, `malformedPayload()`, `decryptionFailed()` | 2750–2752 | Encryptor, EnvFileCipher |
 | `CacheException` (Runtime) | `writeFailed()`, `notLoaded()` | 2760–2761 | PhpFileCache, `dumpCache()` |

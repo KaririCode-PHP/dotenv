@@ -69,7 +69,7 @@ final readonly class EnvFileCipher
                 return null;
             }
 
-            return $this->render(entry: $entry, name: $name, quotedValue: '"' . $this->encryptor->encrypt($value) . '"');
+            return $this->render(entry: $entry, name: $name, quotedValue: '"' . $this->encryptor->encrypt($value, $name) . '"');
         });
     }
 
@@ -84,7 +84,7 @@ final readonly class EnvFileCipher
                 return null;
             }
 
-            return $this->render(entry: $entry, name: $name, quotedValue: $this->quote($this->encryptor->decrypt($value)));
+            return $this->render(entry: $entry, name: $name, quotedValue: $this->quote($this->encryptor->decrypt($value, $name)));
         });
     }
 

@@ -338,7 +338,7 @@ function commandDiff(array $positional): int
     $vars1 = $parser->parse(readFile($file1), $file1);
     $vars2 = $parser->parse(readFile($file2), $file2);
 
-    $plain = static fn(string $value): string => $encryptor !== null ? $encryptor->decrypt($value) : $value;
+    $plain = static fn(string $name, string $value): string => $encryptor !== null ? $encryptor->decrypt($value, $name) : $value;
     $shown = static fn(string $value): string => Encryptor::isEncrypted($value) ? '[encrypted]' : $value;
 
     $onlyIn1 = array_keys(array_diff_key($vars1, $vars2));
@@ -346,7 +346,7 @@ function commandDiff(array $positional): int
     $different = [];
 
     foreach (array_intersect_key($vars1, $vars2) as $name => $value) {
-        if ($plain($value) !== $plain($vars2[$name])) {
+        if ($plain($name, $value) !== $plain($name, $vars2[$name])) {
             $different[$name] = [$shown($value), $shown($vars2[$name])];
         }
     }

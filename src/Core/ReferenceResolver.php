@@ -42,8 +42,14 @@ final class ReferenceResolver
     /** @var array<string, true> Names in $variables whose value was built from an encrypted one. */
     public private(set) array $derived = [];
 
+    /** @var array<string, true> Names that the file defined at least once with an encrypted value, or from one. */
+    public private(set) array $everEncrypted = [];
+
     /** @var array<string, array<string, true>> Names in $variables => the process variables their value was read from. */
     public private(set) array $readFromProcess = [];
+
+    /** @var array<string, array<string, true>> The same record for every definition of the name, not only the last. */
+    public private(set) array $everReadFromProcess = [];
 
     /** @var array<string, true> The process variables read since the last define(). */
     private array $processNames = [];
@@ -56,22 +62,31 @@ final class ReferenceResolver
      *                                              their file or were built from an encrypted value.
      * @param array<string, array<string, true>> $inheritedFromProcess The same record as $readFromProcess, for the
      *                                                                 context's inherited values.
+     * @param Encryptor|null $encryptor Opens the encrypted values of the same file, which references see decrypted.
      */
     public function __construct(
+        #[\SensitiveParameter]
         private readonly InterpolationContext $context,
         private readonly array $inheritedSecrets = [],
         private readonly array $inheritedFromProcess = [],
+        #[\SensitiveParameter]
+        private readonly ?Encryptor $encryptor = null,
     ) {}
 
     /** Stores a parsed variable, together with whether its references read an encrypted value. */
-    public function define(string $name, string $value): void
+    public function define(string $name, #[\SensitiveParameter] string $value): void
     {
         $this->variables[$name] = $value;
         $this->readFromProcess[$name] = $this->processNames;
+        $this->everReadFromProcess[$name] = ($this->everReadFromProcess[$name] ?? []) + $this->processNames;
         unset($this->derived[$name]);
 
         if ($this->readEncrypted) {
             $this->derived[$name] = true;
+        }
+
+        if ($this->readEncrypted || Encryptor::isEncrypted($value)) {
+            $this->everEncrypted[$name] = true;
         }
 
         $this->readEncrypted = false;
@@ -114,6 +129,8 @@ final class ReferenceResolver
         $this->processNames += $this->readFromProcess[$name];
         $this->readEncrypted = $this->readEncrypted || isset($this->derived[$name]) || Encryptor::isEncrypted($value);
 
-        return $this->context->valueFilter !== null ? ($this->context->valueFilter)($value) : $value;
+        $plain = $this->encryptor === null ? $value : $this->encryptor->decrypt($value, $name);
+
+        return $this->context->valueFilter !== null ? ($this->context->valueFilter)($plain) : $plain;
     }
 }

@@ -134,3 +134,14 @@ load() / bootEnv()
 - SPEC-001; ADR-004.
 - PHP manual: OPcache, `opcache_invalidate()`.
 - Errata applied by the 4.5.0 review (CODE-REVIEW.md): E-001, E-004, E-011.
+
+## Amendment — 5.3.0 (2027-01-01): who reads the cache, and for which names
+
+- Besides its owner, only who may read every file that the cache was built from may read it,
+  and nobody else may write it: it is PHP code. Without a key it holds what the files hold,
+  and it was created with the default mode of the process. When the user of the deployment is
+  not that of the application, the cache may no longer be readable; the application then
+  parses the files.
+- It records a hash of `allowList`, `denyList` and `strictNames` (`filters`), and `format`
+  is 3. A cache that a narrower configuration wrote lacked variables without an error; now
+  the files are parsed. Caches of format 2 are ignored until they are dumped again.

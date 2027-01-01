@@ -60,7 +60,7 @@ use KaririCode\Dotenv\Exception\CacheException;
  */
 final readonly class PhpFileCache
 {
-    private const int FORMAT = 2;
+    private const int FORMAT = 3;
 
     /**
      * Writes the snapshot atomically (temporary file + rename).
@@ -78,6 +78,7 @@ final readonly class PhpFileCache
                 'environment' => $snapshot->environment,
                 'requested_environment' => $snapshot->requestedEnvironment,
                 'encrypted' => $snapshot->encrypted,
+                'filters' => $snapshot->filters,
                 'sources' => $snapshot->sources,
                 'source_hash' => $this->computeSourceHash($snapshot->sources),
             ],
@@ -91,14 +92,17 @@ final readonly class PhpFileCache
 
         $tmpFile = $path . '.tmp.' . bin2hex(random_bytes(6));
 
-        if (!$this->quietly(static fn(): bool => file_put_contents($tmpFile, $content) !== false)) {
-            throw CacheException::writeFailed($path);
-        }
+        $mode = $this->modeFor($snapshot->sources);
 
-        if (!$this->quietly(static fn(): bool => rename($tmpFile, $path))) {
-            if (is_file($tmpFile)) {
-                unlink($tmpFile);
-            }
+        // The mode is set while the file is empty, so nobody else can read a value in between.
+        $written = $this->quietly(static fn(): bool => file_put_contents($tmpFile, '') !== false
+            && chmod($tmpFile, 0o600)
+            && file_put_contents($tmpFile, $content) !== false
+            && chmod($tmpFile, $mode)
+            && rename($tmpFile, $path));
+
+        if (!$written) {
+            $this->quietly(static fn(): bool => !is_file($tmpFile) || unlink($tmpFile));
 
             throw CacheException::writeFailed($path);
         }
@@ -139,6 +143,23 @@ final readonly class PhpFileCache
         if (function_exists('opcache_invalidate')) {
             opcache_invalidate($path, true);
         }
+    }
+
+    /**
+     * Besides its owner, those who may read every file that its values come
+     * from may read the cache, and nobody may write it: it is PHP code.
+     *
+     * @param list<string> $filePaths
+     */
+    private function modeFor(array $filePaths): int
+    {
+        $readers = array_any($filePaths, static fn(string $path): bool => is_file($path)) ? 0o044 : 0;
+
+        foreach (array_filter($filePaths, is_file(...)) as $filePath) {
+            $readers &= (int) fileperms($filePath);
+        }
+
+        return 0o600 | $readers;
     }
 
     /**
@@ -187,12 +208,14 @@ final readonly class PhpFileCache
      */
     private function describe(array $meta, array $sources, array $variables): ?CacheSnapshot
     {
-        $strategy = $meta['strategy'] ?? null;
-        $encrypted = $meta['encrypted'] ?? null;
-        $environment = $meta['environment'] ?? null;
-        $requested = $meta['requested_environment'] ?? null;
+        $meta += ['strategy' => null, 'encrypted' => null, 'environment' => null, 'requested_environment' => null, 'filters' => null];
+        $strategy = $meta['strategy'];
+        $encrypted = $meta['encrypted'];
+        $environment = $meta['environment'];
+        $requested = $meta['requested_environment'];
+        $filters = $meta['filters'];
 
-        if (!is_string($strategy) || !is_bool($encrypted)
+        if (!is_string($strategy) || !is_bool($encrypted) || !is_string($filters)
             || !$this->isNullableString($environment) || !$this->isNullableString($requested)
         ) {
             return null;
@@ -205,6 +228,7 @@ final readonly class PhpFileCache
             sources: $sources,
             variables: $variables,
             encrypted: $encrypted,
+            filters: $filters,
         );
     }
 

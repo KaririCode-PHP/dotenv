@@ -56,6 +56,7 @@ final class PhpFileCacheMetadataTest extends TestCase
             sources: [$this->source, $this->directory . '/.env.local'],
             variables: ['A' => '1'],
             encrypted: true,
+            filters: 'a hash',
         ));
 
         self::assertEquals(
@@ -66,6 +67,7 @@ final class PhpFileCacheMetadataTest extends TestCase
                 sources: [$this->source, $this->directory . '/.env.local'],
                 variables: ['A' => '1'],
                 encrypted: true,
+                filters: 'a hash',
             ),
             $this->cache->load($this->path),
         );
@@ -76,8 +78,9 @@ final class PhpFileCacheMetadataTest extends TestCase
      */
     public static function brokenFields(): iterable
     {
-        yield 'another format' => ['format', 1];
+        yield 'another format' => ['format', 2];
         yield 'strategy not a string' => ['strategy', 7];
+        yield 'filters not a string' => ['filters', ['APP_*']];
         yield 'encrypted not a boolean' => ['encrypted', 'yes'];
         yield 'environment not a string' => ['environment', 5];
         yield 'requested environment not a string' => ['requested_environment', ['staging']];
@@ -174,7 +177,8 @@ final class PhpFileCacheMetadataTest extends TestCase
     private function validMeta(): array
     {
         return [
-            'format' => 2,
+            'format' => 3,
+            'filters' => 'a hash',
             'strategy' => CacheSnapshot::STRATEGY_LOAD,
             'environment' => 'production',
             'requested_environment' => 'production',

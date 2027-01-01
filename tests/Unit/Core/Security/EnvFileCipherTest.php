@@ -52,7 +52,7 @@ final class EnvFileCipherTest extends TestCase
         $original = $this->parser->parse($assignment)['V'];
 
         $encrypted = $this->cipher->encrypt($assignment)->content;
-        $loaded = $this->encryptor->decrypt($this->parser->parse($encrypted)['V']);
+        $loaded = $this->encryptor->decrypt($this->parser->parse($encrypted)['V'], 'V');
 
         self::assertSame($original, $loaded);
     }

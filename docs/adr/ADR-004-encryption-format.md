@@ -104,3 +104,13 @@ Non-encrypted values (`Encryptor::isEncrypted() === false`) pass through unchang
 - OWASP ASVS 5.0 V11 (cryptography).
 - ADR-010 (key errors are configuration errors).
 - Errata applied by the 4.5.0 review (CODE-REVIEW.md): E-011.
+
+## Amendment — 5.3.0 (2027-01-01): the name of the variable
+
+- A value is bound to the name of its variable: the name is the additional authenticated
+  data of GCM, and the prefix is `encrypted:v2:`. Who could write the file could swap two
+  encrypted values, and both were accepted.
+- The prefix tells the two forms apart. `:` is no character of Base64, so an older release
+  refuses the present form instead of reading it wrong. Values of older releases are read as
+  before: they are not bound to a name until `decrypt` and `encrypt` write them again.
+- A renamed variable has to be decrypted under its old name first.

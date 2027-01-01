@@ -61,6 +61,11 @@ final class StackTraceTest extends IntegrationTestCase
         }];
         yield 'a syntax error after the value' => [static fn(): array => new DotenvParser()->parse('A=' . self::VALUE . "\nB=\"" . self::VALUE)];
         yield 'a single quote that does not close' => [static fn(): array => new DotenvParser()->parse("B='" . self::VALUE)];
+        yield 'a value after one that cannot be opened' => [static function (string $directory) use ($files): void {
+            $other = new Encryptor(str_repeat('b', 32))->encrypt('x', 'B');
+            new Dotenv($files($directory, 'A=' . self::VALUE . "\nB={$other}\nC=\"\${B}\""), new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: str_repeat('a', 32)))->load();
+        }];
+        yield 'a syntax error after the value, in a file' => [static fn(string $directory) => new Dotenv($files($directory, 'A=' . self::VALUE . "\nB='open"))->load()];
         yield 'a caster' => [static fn(): array => new JsonCaster()->cast(self::VALUE)];
         yield 'an encryption key of the wrong length' => [static fn(): Encryptor => new Encryptor(self::VALUE)];
         yield 'a private key of the wrong length' => [static fn(): KeyPair => KeyPair::fromPrivateKey(self::VALUE)];
@@ -101,12 +106,37 @@ final class StackTraceTest extends IntegrationTestCase
             $class = $frame['class'] ?? '';
 
             foreach ($frame['args'] ?? [] as $argument) {
-                if (is_string($argument) && str_contains($argument, $text) && preg_match('/\AKaririCode\\\\Dotenv\\\\(?!Tests)/', $class) === 1) {
+                if (self::holds($argument, $text) && preg_match('/\AKaririCode\\\\Dotenv\\\\(?!Tests)/', $class) === 1) {
                     $calls[] = $class . '::' . $frame['function'];
                 }
             }
         }
 
         return $calls;
+    }
+
+    /**
+     * Whether a tool that dumps an argument, its private properties and what a closure captured would show the text.
+     *
+     * @param array<int, true> $seen
+     */
+    private static function holds(mixed $value, string $text, array $seen = []): bool
+    {
+        if (is_string($value)) {
+            return str_contains($value, $text);
+        }
+
+        if (is_object($value)) {
+            if (isset($seen[spl_object_id($value)]) || $value instanceof \UnitEnum) {
+                return false;
+            }
+
+            $seen[spl_object_id($value)] = true;
+            $value = $value instanceof \Closure
+                ? [new \ReflectionFunction($value)->getClosureThis(), new \ReflectionFunction($value)->getStaticVariables()]
+                : (array) $value;
+        }
+
+        return is_array($value) && array_any($value, static fn(mixed $part): bool => self::holds($part, $text, $seen));
     }
 }
