@@ -4,6 +4,8 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [5.3.0] — 2027-01-02
+
 ### Added
 
 - `Encryptor::keyId()` gives the identifier of the key in use, the one that `keygen` prints. It does not tell the key.
