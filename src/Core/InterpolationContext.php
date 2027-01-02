@@ -12,7 +12,7 @@ namespace KaririCode\Dotenv\Core;
  *   1. $locked[NAME]            — wins even over a same-file definition
  *   2. same-file definition     — earlier line of the content being parsed
  *   3. $inherited[NAME]         — defined by a previously loaded file
- *   4. $_ENV, then $_SERVER     — process environment
+ *   4. $_ENV, then $_SERVER     — the process, without the headers of a request
  *   5. unset
  *
  * `$locked` exists for LoadMode::SkipExisting, where a pre-existing

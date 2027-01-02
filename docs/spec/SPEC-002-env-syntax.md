@@ -157,7 +157,7 @@ A reference `NAME` resolves to the first match of:
 1. **Locked values** — under `LoadMode::SkipExisting`, a variable that already existed in the process: its effective value wins even over a definition in the same file (ADR-006).
 2. **Earlier lines of the same file** (top-to-bottom; later lines are not visible yet).
 3. **Earlier files of the same load** — e.g. `.env` when parsing `.env.local`. Works even with `populateEnv`/`populateServer` disabled.
-4. `$_ENV`, then `$_SERVER`.
+4. `$_ENV`, then `$_SERVER`. A name that starts with `HTTP_` is also the name of a request header in `$_SERVER`: it comes from `$_ENV` or from the process itself, never from the request (ADR-006).
 5. Unset — expands to `""` (or triggers `:-` / `:+`).
 
 A same-file reference to an `encrypted:` value receives the decrypted plaintext when a key is configured (SPEC-004 §7). These inputs are carried by `Core\InterpolationContext`; `DotenvParser::parse()` used on its own resolves only 2 and 4.

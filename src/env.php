@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace KaririCode\Dotenv;
 
+use KaririCode\Dotenv\Core\ProcessEnvironment;
 use KaririCode\Dotenv\Core\Type\TypeSystem;
 
 /**
  * Retrieves an environment variable with automatic type casting.
  *
- * Resolution order: $_ENV → $_SERVER → getenv() → $default.
+ * Resolution order: $_ENV → $_SERVER → getenv() → $default. A name that starts
+ * with `HTTP_` is also the name of a request header in $_SERVER, so its value
+ * comes from $_ENV or from the process itself, never from the request.
  *
  * The value is cast through the default TypeSystem pipeline,
  * so "true" → bool, "42" → int, "{...}" → array, etc. Each call builds
@@ -23,12 +26,8 @@ use KaririCode\Dotenv\Core\Type\TypeSystem;
  */
 function env(string $key, mixed $default = null): mixed
 {
-    $value = $_ENV[$key] ?? $_SERVER[$key] ?? null;
-
-    if ($value === null) {
-        $envValue = getenv($key);
-        $value = $envValue !== false ? $envValue : null;
-    }
+    /** @var mixed $value a superglobal may hold any value; Psalm reports MixedAssignment for any mixed value (E-077). */
+    $value = (new ProcessEnvironment())->value($key);
 
     if ($value === null) {
         return $default;

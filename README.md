@@ -176,7 +176,7 @@ env('DB_PORT');     // int(5432)    from DB_PORT=5432
 env('CACHE_TTL');   // null         from CACHE_TTL=null
 ```
 
-`env()` reads `$_ENV`, `$_SERVER` and `getenv()` and applies the built-in types. `$dotenv->get()` reads what this instance loaded, with your own detectors, casters and processors applied.
+`env()` reads `$_ENV`, `$_SERVER` and `getenv()` and applies the built-in types; names that start with `HTTP_` have a rule of their own ([Limits](#limits)). `$dotenv->get()` reads what this instance loaded, with your own detectors, casters and processors applied.
 
 ### Read the values through a contract
 
@@ -211,6 +211,8 @@ $dotenv->environment();        // e.g. "production"
 | `Immutable` (default) | `ImmutableException` | overrides |
 | `Overwrite` | file wins | overrides |
 | `SkipExisting` | process wins (references see the process value too) | overrides |
+
+A request header is not a variable of the process, although PHP puts it in `$_SERVER` ([Limits](#limits)).
 
 `.env.test.local` is never loaded, so test runs are reproducible. See [ADR-006](docs/adr/ADR-006-load-modes.md) and [ADR-007](docs/adr/ADR-007-environment-cascade.md).
 
@@ -278,7 +280,7 @@ $dotenv = new Dotenv(__DIR__, new DotenvConfiguration(cachePath: __DIR__ . '/.en
 $dotenv->bootEnv();   // no parsing when the cache matches
 ```
 
-The cache is used only when it was produced by the same loader for the same requested environment and every file of the cascade is unchanged; otherwise the files are parsed. With a key configured, every cached value is stored encrypted. See [ADR-005](docs/adr/ADR-005-opcache-cache.md).
+The cache is used only when it was produced by the same loader for the same requested environment, with the same name filters and key, and every file of the cascade is unchanged. Otherwise, and when the cache file is damaged, the files are parsed: the source of a value in `variables()` is `cache` only when the cache was used. With a key configured, every cached value is stored encrypted. See [ADR-005](docs/adr/ADR-005-opcache-cache.md).
 
 ## Processors and filtering
 
@@ -305,7 +307,7 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 |---|---|
 | `debug` | lists each variable with its type, source file and value; values stored encrypted, and those that refer to one, are masked unless `--reveal` |
 | `validate` | checks the environment against `--schema=<file>`, or that every name in `.env.example` is defined |
-| `encrypt`, `decrypt` | rewrite the values of a file in place or to `--output`; `encrypt` skips values with references |
+| `encrypt`, `decrypt` | rewrite the values of a file in place or to `--output`; `encrypt` skips values with references, and only the owner may read the file that `decrypt` writes |
 | `cache:dump`, `cache:clear` | write or remove the production cache |
 | `diff` | compares the parsed values of two files |
 | `example:generate` | writes `.env.example` with the names and comments, never the values |
@@ -317,6 +319,8 @@ vendor/bin/kariricode-dotenv debug | validate | encrypt | decrypt | cache:dump |
 
 - An encrypted value loaded without a key stays the literal text `encrypted:…`, and no error is raised ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - Decrypted values are copied to `$_ENV` and `$_SERVER` by default, where a dump of either shows them; set `populateEnv` and `populateServer` to `false` and read with `get()` to avoid it.
+- PHP gives the headers of a request names that start with `HTTP_`, so such a name is a variable only when a file, the process itself or `$_ENV` has it, and never because `$_SERVER` does. Avoid these names all the same: the value of a file takes the place of the header in `$_SERVER`; `env()` misses it when the header holds the same text and `variables_order` has an `E`, which `get()` does not; and under plain CGI the headers are the process environment. The other names of a request, such as `CONTENT_TYPE`, `REMOTE_USER` and `SERVER_NAME`, count as variables of the process: do not use them ([ADR-006](docs/adr/ADR-006-load-modes.md)).
+- Only the owner may read the file that `decrypt` writes: when another user runs the application, give that user the right ([SPEC-008](docs/spec/SPEC-008-cli.md)).
 - The `debug` command masks encrypted values and the values that refer to them; a secret stored as plain text is printed ([SPEC-008](docs/spec/SPEC-008-cli.md)).
 - A value that a release before 5.3 encrypted is not bound to the name of its variable: two of them swapped in a file are both accepted. Run `decrypt` and `encrypt` to write them in the present format, which an older release cannot read. To rename a variable, decrypt the file first ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
 - The `encrypt` command skips a value that contains a `${VAR}` reference, so a secret written next to one stays in plain text; the command lists what it skipped ([SPEC-004](docs/spec/SPEC-004-encryption.md)).
@@ -362,7 +366,9 @@ The ASVS 5.0 requirements, one by one, with the tests behind them:
 
 ## Compatibility
 
-The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 8 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+The 53 public types tagged `@api` are covered: within 5.x, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.1 §32.3). A member to be removed is deprecated first, in a minor release, with its replacement named in its `@deprecated` tag, and goes in the next major. The 9 types tagged `@internal` are implementation: other packages do not use them, and they may change in any release. Message texts, performance and cache or serialized formats are not part of the promise.
+
+5.3.0 makes an exception, for security: a name that starts with `HTTP_` no longer comes from `$_SERVER`, where PHP puts the headers of a request. `env()`, references and validation find such a variable only in a file, in the process itself or in `$_ENV` ([Limits](#limits), [ADR-006](docs/adr/ADR-006-load-modes.md)). It did not wait for 6.0, because a client could choose the value.
 
 ## Development
 

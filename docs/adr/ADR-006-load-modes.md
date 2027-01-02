@@ -63,7 +63,7 @@ use KaririCode\Dotenv\Enum\LoadMode;
 
 // Pre-existing = present in the process before this instance loaded it.
 // Variables loaded by an earlier file of this instance are cascade overrides.
-$preExisting = !isset($this->variables[$name]) && $this->existsInProcess($name);
+$preExisting = !isset($this->variables[$name]) && $this->process->value($name) !== null;
 
 if ($preExisting && $this->configuration->loadMode === LoadMode::Immutable) {
     throw ImmutableException::alreadyDefined($name);
@@ -74,7 +74,7 @@ if ($preExisting && $this->configuration->loadMode === LoadMode::SkipExisting) {
 }
 ```
 
-`existsInProcess()` checks `$_ENV`, `$_SERVER` and `getenv()`. For references, `Dotenv` passes the pre-existing values as `InterpolationContext::$locked` when the mode is `SkipExisting`, so the parser resolves them before same-file definitions (SPEC-002).
+`Core\ProcessEnvironment` reads `$_ENV`, `$_SERVER` and `getenv()`, without the headers of a request (see the amendment). For references, `Dotenv` passes the pre-existing values as `InterpolationContext::$locked` when the mode is `SkipExisting`, so the parser resolves them before same-file definitions (SPEC-002).
 
 **Defect fixed in 4.5.0:** in 4.4 the "not loaded by this instance" guard applied only to `Immutable`. Under `SkipExisting`, a value that `.env` had just written into `$_ENV` counted as pre-existing, so `.env.local` could not override `.env` — contradicting the matrix above — and references used the skipped file value.
 
@@ -106,3 +106,22 @@ if ($preExisting && $this->configuration->loadMode === LoadMode::SkipExisting) {
 - SPEC-001; ADR-007.
 - ADR-010 (`ImmutableException`, ENV_2711).
 - Errata applied by the 4.5.0 review (CODE-REVIEW.md): E-011 (`ImmutableException::alreadyDefined()`).
+
+## Amendment — 5.3.0 (2027-01-01): a header is not a variable of the process
+
+- PHP stores the header `Proxy` in `$_SERVER` as `HTTP_PROXY`, and PHP-FPM copies it into `$_ENV`
+  when `variables_order` has an `E`. The definition of *pre-existing* took it for a variable of
+  the process: under `SkipExisting` a client replaced the value of the file, and under
+  `Immutable` it stopped the load. References, validation and `env()` accepted it as well.
+- A name that starts with `HTTP_` is pre-existing only when the process itself holds it
+  (`getenv($name, true)`), or when code such as another loader wrote it in `$_ENV`.
+  `Core\ProcessEnvironment` decides that for the modes, references, validation and `env()`.
+  kariricode/configurator has the same rule for these names.
+- The value of the file is published like any other, so it takes the place of the header in
+  `$_SERVER`. A header left there would reach the code that reads the variable from `$_SERVER`.
+- `env()` cannot tell a value that a loader wrote in `$_ENV` from a header with the same text,
+  and takes neither. `get()` reads what the instance loaded and has no such limit.
+- The other names of a request, such as `CONTENT_TYPE`, `REMOTE_USER` and `SERVER_NAME`, are not
+  covered. The server sets most of them on every request, so `Immutable` refuses a file that
+  defines one at the first request; under this rule, the file would replace that part of the
+  request without an error.

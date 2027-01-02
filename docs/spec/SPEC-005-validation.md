@@ -257,6 +257,6 @@ new EnvironmentValidator(
 );
 ```
 
-Resolution order inside `resolveRawValue()`: `$this->variables[$name]->rawValue` → `$_ENV[$name]` → `$_SERVER[$name]` → `null`.
+Resolution order inside `resolveRawValue()`: `$this->variables[$name]->rawValue` → `$_ENV[$name]` → `$_SERVER[$name]` → `getenv($name)` → `null`. A request header does not count: a name that starts with `HTTP_` comes from `$_ENV` or from the process itself (ADR-006).
 
 Validation operates on **raw string values**, not typed values. This ensures that `integer('DB_PORT')` validates the string `"5432"`, not the integer `5432`.

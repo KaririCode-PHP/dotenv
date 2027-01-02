@@ -54,6 +54,7 @@ final readonly class CacheSnapshot
      * @param array<string, string> $variables Name → raw value (`encrypted:` form when $encrypted).
      * @param bool $encrypted True when every value was stored encrypted.
      * @param string $filters Hash of the name filters that the values passed; a load with other filters parses the files.
+     * @param string|null $keyId Identifier of the key that encrypted the values, as KeyPair::$publicId gives it; null without a key.
      */
     public function __construct(
         public string $strategy,
@@ -63,11 +64,18 @@ final readonly class CacheSnapshot
         public array $variables,
         public bool $encrypted = false,
         public string $filters = '',
+        public ?string $keyId = null,
     ) {}
 
     /** Whether the same kind of load wrote it: the strategy, the environment that was asked for and the name filters. */
     public function answers(string $strategy, ?string $requestedEnvironment, string $filters): bool
     {
         return $this->strategy === $strategy && $this->requestedEnvironment === $requestedEnvironment && $this->filters === $filters;
+    }
+
+    /** Whether a load with this key, or with none, can read the values. */
+    public function opensWith(?string $keyId): bool
+    {
+        return !$this->encrypted || ($keyId !== null && $this->keyId === $keyId);
     }
 }

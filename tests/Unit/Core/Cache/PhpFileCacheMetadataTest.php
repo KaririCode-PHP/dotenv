@@ -57,6 +57,7 @@ final class PhpFileCacheMetadataTest extends TestCase
             variables: ['A' => '1'],
             encrypted: true,
             filters: 'a hash',
+            keyId: 'f7e8d9c0',
         ));
 
         self::assertEquals(
@@ -68,6 +69,7 @@ final class PhpFileCacheMetadataTest extends TestCase
                 variables: ['A' => '1'],
                 encrypted: true,
                 filters: 'a hash',
+                keyId: 'f7e8d9c0',
             ),
             $this->cache->load($this->path),
         );
@@ -82,6 +84,7 @@ final class PhpFileCacheMetadataTest extends TestCase
         yield 'strategy not a string' => ['strategy', 7];
         yield 'filters not a string' => ['filters', ['APP_*']];
         yield 'encrypted not a boolean' => ['encrypted', 'yes'];
+        yield 'key id not a string' => ['key_id', 12345];
         yield 'environment not a string' => ['environment', 5];
         yield 'requested environment not a string' => ['requested_environment', ['staging']];
         yield 'sources not a list' => ['sources', ['first' => '/app/.env']];

@@ -66,12 +66,12 @@ Keeping variables under their own key means no variable name can collide with me
 
 | Check | Why |
 |---|---|
-| `format` is 2 and every field has the expected type | Files from 4.4 (format 1) or edited by hand are ignored. |
+| PHP can read the file, `format` is 3 and every field has the expected type | Files that were cut short, of another format or edited by hand are ignored. |
 | `source_hash` matches the files now | Any edit, creation or deletion in the cascade invalidates it. |
 | Same `strategy` (`load` or `bootEnv`) | A cache of `.env` alone must not stand in for the cascade. |
 | Same `requested_environment` | The environment known before reading files — argument, `environmentName`, or process `APP_ENV`. A cache built for `staging` is not used when the process says `production`. |
 | Same files (`load`: identical list; `bootEnv`: same base `.env` path) | A cache from another directory or file list is not reused. |
-| If `encrypted`, a key is available | Otherwise the values could not be decrypted. |
+| If `encrypted`, the key is the one that wrote it | Otherwise the values could not be decrypted. |
 
 ### No plaintext at rest
 
@@ -92,10 +92,10 @@ load() / bootEnv()
   └─ cachePath configured? ── no ──► parse files
         │ yes
         ▼
-  PhpFileCache::load(): format + field types + source_hash ── fail ──► parse files
+  PhpFileCache::load(): readable + format + field types + source_hash ── fail ──► parse files
         │ ok
         ▼
-  same strategy, requested environment, files, key available? ── no ──► parse files
+  same strategy, requested environment, name filters, files, key? ── no ──► parse files
         │ yes
         ▼
   setVariable() for each value (decrypt → cast → processors), source = "cache"
@@ -135,7 +135,7 @@ load() / bootEnv()
 - PHP manual: OPcache, `opcache_invalidate()`.
 - Errata applied by the 4.5.0 review (CODE-REVIEW.md): E-001, E-004, E-011.
 
-## Amendment — 5.3.0 (2027-01-01): who reads the cache, and for which names
+## Amendment — 5.3.0 (2027-01-01): who reads the cache, for which names and with which key
 
 - Besides its owner, only who may read every file that the cache was built from may read it,
   and nobody else may write it: it is PHP code. Without a key it holds what the files hold,
@@ -145,3 +145,10 @@ load() / bootEnv()
 - It records a hash of `allowList`, `denyList` and `strictNames` (`filters`), and `format`
   is 3. A cache that a narrower configuration wrote lacked variables without an error; now
   the files are parsed. Caches of format 2 are ignored until they are dumped again.
+- It records the identifier of the key that encrypted it (`key_id`, SPEC-004 §3.5). A cache of
+  another key, or a file that PHP cannot compile because it was cut short, is a mismatch like
+  the others, and the files are parsed. Both stopped the load, with ENV_2752 and with a
+  `ParseError`, although this record says that every mismatch falls back to parsing.
+- The identifier tells a foreign cache from an altered one. With the right key, a value that does
+  not open was changed after it was written, and ENV_2752 still stops the load.
+- The source of a value, `cache` or the name of a file, is what tells whether the cache was used.

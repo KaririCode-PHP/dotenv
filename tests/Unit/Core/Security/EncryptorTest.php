@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Dotenv\Tests\Unit\Core\Security;
 
 use KaririCode\Dotenv\Core\Security\Encryptor;
+use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Exception\EnvCode;
@@ -145,6 +146,16 @@ final class EncryptorTest extends TestCase
 
         $encrypted = $encryptor->encrypt('binary-key-test');
         self::assertSame('binary-key-test', $encryptor->decrypt($encrypted));
+    }
+
+    /** In both forms of the key. */
+    #[Test]
+    public function theKeyHasTheIdentifierOfItsKeyPair(): void
+    {
+        $identifier = KeyPair::fromPrivateKey($this->hexKey)->publicId;
+
+        self::assertSame($identifier, new Encryptor($this->hexKey)->keyId());
+        self::assertSame($identifier, new Encryptor((string) hex2bin($this->hexKey))->keyId());
     }
 
     #[Test]

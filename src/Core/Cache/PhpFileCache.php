@@ -78,6 +78,7 @@ final readonly class PhpFileCache
                 'environment' => $snapshot->environment,
                 'requested_environment' => $snapshot->requestedEnvironment,
                 'encrypted' => $snapshot->encrypted,
+                'key_id' => $snapshot->keyId,
                 'filters' => $snapshot->filters,
                 'sources' => $snapshot->sources,
                 'source_hash' => $this->computeSourceHash($snapshot->sources),
@@ -113,16 +114,13 @@ final readonly class PhpFileCache
     }
 
     /**
-     * Returns the cached snapshot, or null when the file is missing,
-     * malformed, from another format version, or stale.
+     * Returns the cached snapshot, or null when the file is missing, cut
+     * short, malformed, from another format version, or stale.
      */
     public function load(string $path): ?CacheSnapshot
     {
-        if (!is_file($path) || !is_readable($path)) {
-            return null;
-        }
-
-        $data = include $path;
+        /** @var mixed $data a file returns any value; Psalm reports MixedAssignment for any mixed value (E-077). */
+        $data = $this->contents($path);
         $meta = is_array($data) ? $data['meta'] ?? null : null;
 
         if (!is_array($data) || !is_array($meta) || ($meta['format'] ?? null) !== self::FORMAT) {
@@ -142,6 +140,25 @@ final readonly class PhpFileCache
 
         if (function_exists('opcache_invalidate')) {
             opcache_invalidate($path, true);
+        }
+    }
+
+    /** What the file returns, or null when it cannot be read or compiled. */
+    private function contents(string $path): mixed
+    {
+        if (!is_file($path) || !is_readable($path)) {
+            return null;
+        }
+
+        // PHP prints a file that was cut inside its first tag.
+        ob_start();
+
+        try {
+            return include $path;
+        } catch (\ParseError) {
+            return null;
+        } finally {
+            ob_end_clean();
         }
     }
 
@@ -208,15 +225,16 @@ final readonly class PhpFileCache
      */
     private function describe(array $meta, array $sources, array $variables): ?CacheSnapshot
     {
-        $meta += ['strategy' => null, 'encrypted' => null, 'environment' => null, 'requested_environment' => null, 'filters' => null];
+        $meta += ['strategy' => null, 'encrypted' => null, 'environment' => null, 'requested_environment' => null, 'filters' => null, 'key_id' => null];
         $strategy = $meta['strategy'];
         $encrypted = $meta['encrypted'];
         $environment = $meta['environment'];
         $requested = $meta['requested_environment'];
         $filters = $meta['filters'];
+        $keyId = $meta['key_id'];
 
         if (!is_string($strategy) || !is_bool($encrypted) || !is_string($filters)
-            || !$this->isNullableString($environment) || !$this->isNullableString($requested)
+            || !$this->isNullableString($environment) || !$this->isNullableString($requested) || !$this->isNullableString($keyId)
         ) {
             return null;
         }
@@ -229,6 +247,7 @@ final readonly class PhpFileCache
             variables: $variables,
             encrypted: $encrypted,
             filters: $filters,
+            keyId: $keyId,
         );
     }
 

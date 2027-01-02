@@ -11,6 +11,7 @@ use KaririCode\Dotenv\Contract\TypeDetector;
 use KaririCode\Dotenv\Contract\VariableProcessor;
 use KaririCode\Dotenv\Core\DotenvParser;
 use KaririCode\Dotenv\Core\InterpolationContext;
+use KaririCode\Dotenv\Core\ProcessEnvironment;
 use KaririCode\Dotenv\Core\ReferenceResolver;
 use KaririCode\Dotenv\Enum\LoadMode;
 use KaririCode\Dotenv\Enum\ValueType;
@@ -112,6 +113,7 @@ final class Dotenv
 
     private readonly DotenvParser $parser;
     private readonly TypeSystem $typeSystem;
+    private readonly ProcessEnvironment $process;
     private readonly DotenvConfiguration $configuration;
     private readonly string $directory;
     private readonly ?Encryptor $encryptor;
@@ -156,6 +158,7 @@ final class Dotenv
         $this->directory = rtrim($directory, DIRECTORY_SEPARATOR);
         $this->parser = new DotenvParser();
         $this->typeSystem = new TypeSystem();
+        $this->process = new ProcessEnvironment();
         $this->configuration = $configuration ?? new DotenvConfiguration();
         $this->encryptor = $this->createEncryptor();
 
@@ -406,6 +409,7 @@ final class Dotenv
             variables: $values,
             encrypted: $this->encryptor !== null,
             filters: $this->nameFilters(),
+            keyId: $this->encryptor?->keyId(),
         ));
     }
 
@@ -552,7 +556,8 @@ final class Dotenv
 
     /**
      * The configured cache's snapshot, when the same strategy, environment
-     * request, name filters and files wrote it and its values can be decrypted.
+     * request, name filters, files and key wrote it. With the right key, a value
+     * that does not open is an altered one, and stops the load.
      */
     private function matchingSnapshot(string $strategy, ?string $requested, ?string $basePath): ?CacheSnapshot
     {
@@ -561,7 +566,7 @@ final class Dotenv
 
         if ($snapshot === null
             || !$snapshot->answers(strategy: $strategy, requestedEnvironment: $requested, filters: $this->nameFilters())
-            || ($snapshot->encrypted && $this->encryptor === null)
+            || !$snapshot->opensWith($this->encryptor?->keyId())
         ) {
             return null;
         }
@@ -649,7 +654,7 @@ final class Dotenv
 
         return new InterpolationContext(
             inherited: $inherited,
-            locked: $this->configuration->loadMode === LoadMode::SkipExisting ? $this->preExistingEnvironment() : [],
+            locked: $this->configuration->loadMode === LoadMode::SkipExisting ? array_diff_key($this->process->strings(), $this->variables) : [],
         );
     }
 
@@ -700,7 +705,7 @@ final class Dotenv
             return false;
         }
 
-        if (isset($this->variables[$name]) || !$this->existsInProcess($name)) {
+        if (isset($this->variables[$name]) || $this->process->value($name) === null) {
             return true;
         }
 
@@ -745,40 +750,6 @@ final class Dotenv
         return $key !== null && $key !== '' ? new Encryptor($key) : null;
     }
 
-    private function existsInProcess(string $name): bool
-    {
-        return isset($_ENV[$name]) || isset($_SERVER[$name]) || getenv($name) !== false;
-    }
-
-    /**
-     * String values present in the process but not loaded by this instance.
-     * Precedence mirrors resolveRawValue(): $_ENV, then $_SERVER, then getenv().
-     *
-     * @return array<string, string>
-     */
-    private function preExistingEnvironment(): array
-    {
-        $environment = [];
-
-        foreach ([getenv(), $_SERVER, $_ENV] as $source) {
-            /**
-             * Psalm's stubs give getenv(), $_SERVER and $_ENV string keys, but PHP
-             * turns a numeric name into an integer key, which the check below
-             * needs to see (E-077).
-             *
-             * @var array-key $name
-             * @var mixed $value
-             */
-            foreach ($source as $name => $value) {
-                if (is_string($name) && is_string($value)) {
-                    $environment[$name] = $value;
-                }
-            }
-        }
-
-        return array_diff_key($environment, $this->variables);
-    }
-
     private function processEnvironmentName(): ?string
     {
         $value = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? getenv('APP_ENV');
@@ -799,7 +770,8 @@ final class Dotenv
             return $this->variables[$name]->rawValue;
         }
 
-        $value = $_ENV[$name] ?? $_SERVER[$name] ?? getenv($name);
+        /** @var mixed $value a superglobal may hold any value; Psalm reports MixedAssignment for any mixed value (E-077). */
+        $value = $this->process->value($name);
 
         return is_string($value) ? $value : null;
     }

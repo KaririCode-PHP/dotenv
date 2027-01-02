@@ -68,6 +68,55 @@ final class CacheIntegrationTest extends IntegrationTestCase
         self::assertSame('.env', $reader->debug()['APP_NAME']['source']);
     }
 
+    /** After a change of the key, every start failed with ENV_2752 until somebody deleted the cache. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCacheWrittenWithAnotherKeyIsNotUsed(): void
+    {
+        $this->createEnvFile('.env', 'APP_NAME=demo');
+        $writer = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: KeyPair::generate()->privateKey));
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+
+        $reader = $this->reader(new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: KeyPair::generate()->privateKey, cachePath: $this->cachePath));
+        $reader->load();
+
+        self::assertSame(['demo', '.env'], [$reader->get('APP_NAME'), $reader->variables()['APP_NAME']->source]);
+    }
+
+    /** The key may be written in hexadecimal or as 32 raw bytes: it is the same key. */
+    #[Test]
+    public function aCacheIsUsedWithTheSameKeyInItsOtherForm(): void
+    {
+        $key = KeyPair::generate()->privateKey;
+        $this->createEnvFile('.env', 'APP_NAME=demo');
+        $writer = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: $key));
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+
+        $reader = $this->reader(new DotenvConfiguration(loadMode: LoadMode::Overwrite, encryptionKey: (string) hex2bin($key), cachePath: $this->cachePath));
+        $reader->load();
+
+        self::assertSame(['demo', 'cache'], [$reader->get('APP_NAME'), $reader->variables()['APP_NAME']->source]);
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aCacheThatWasCutShortIsNotUsed(): void
+    {
+        $this->createEnvFile('.env', 'APP_NAME=demo');
+        $config = new DotenvConfiguration(loadMode: LoadMode::Overwrite, cachePath: $this->cachePath);
+        $writer = new Dotenv($this->fixturesDir, $config);
+        $writer->load();
+        $writer->dumpCache($this->cachePath);
+        file_put_contents($this->cachePath, substr((string) file_get_contents($this->cachePath), 0, -20));
+
+        $reader = $this->reader($config);
+        $reader->load();
+
+        self::assertSame(['demo', '.env'], [$reader->get('APP_NAME'), $reader->variables()['APP_NAME']->source]);
+    }
+
     #[Group('fail-closed')]
     #[Test]
     public function bootEnvCacheIsInvalidatedWhenACascadeFileChanges(): void
