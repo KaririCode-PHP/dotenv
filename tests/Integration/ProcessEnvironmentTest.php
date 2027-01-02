@@ -10,11 +10,15 @@ use KaririCode\Dotenv\Exception\ConfigurationException;
 use KaririCode\Dotenv\Exception\EncryptionException;
 use KaririCode\Dotenv\Exception\FileNotFoundException;
 use KaririCode\Dotenv\Exception\ImmutableException;
+use KaririCode\Dotenv\Exception\ValidationException;
 use KaririCode\Dotenv\Core\Security\Encryptor;
 use KaririCode\Dotenv\Core\Security\KeyPair;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+
+use function KaririCode\Dotenv\env;
 
 /**
  * Where the loader reads the process: the environment name, the
@@ -281,6 +285,75 @@ final class ProcessEnvironmentTest extends IntegrationTestCase
 
         self::assertSame('local', $dotenv->get('KC_LAYER'));
         self::assertSame('local', $dotenv->get('KC_REF'));
+    }
+
+    // ── Headers of a request ─────────────────────────────────────────────
+
+    /** @return iterable<string, array{LoadMode}> */
+    public static function loadModes(): iterable
+    {
+        foreach (LoadMode::cases() as $mode) {
+            yield $mode->name => [$mode];
+        }
+    }
+
+    /** PHP puts the header "KC-Port" in $_SERVER under the name HTTP_KC_PORT. */
+    #[DataProvider('loadModes')]
+    #[Group('fail-closed')]
+    #[Test]
+    public function aHeaderNeverReplacesAVariableOfTheFile(LoadMode $mode): void
+    {
+        $_SERVER['HTTP_KC_PORT'] = 'header';
+        $this->createEnvFile('.env', "HTTP_KC_PORT=file\nKC_REF=\${HTTP_KC_PORT}");
+
+        $dotenv = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: $mode));
+        $dotenv->load();
+
+        self::assertSame(
+            ['get()' => 'file', 'env()' => 'file', '$_ENV' => 'file', '$_SERVER' => 'file', 'a reference' => 'file'],
+            [
+                'get()' => $dotenv->get('HTTP_KC_PORT'),
+                'env()' => env('HTTP_KC_PORT'),
+                '$_ENV' => $_ENV['HTTP_KC_PORT'] ?? null,
+                '$_SERVER' => $_SERVER['HTTP_KC_PORT'],
+                'a reference' => $dotenv->get('KC_REF'),
+            ],
+        );
+    }
+
+    #[Group('fail-closed')]
+    #[Test]
+    public function aHeaderIsNoVariableOfTheProcess(): void
+    {
+        $_SERVER['HTTP_KC_PORT'] = 'header';
+        $this->createEnvFile('.env', 'KC_REF=${HTTP_KC_PORT:-default}');
+        $dotenv = new Dotenv($this->fixturesDir);
+        $dotenv->load();
+
+        self::assertSame('default', $dotenv->get('KC_REF'));
+        self::assertSame('default', env('HTTP_KC_PORT', 'default'));
+
+        $this->expectException(ValidationException::class);
+        $dotenv->required('HTTP_KC_PORT');
+    }
+
+    #[Test]
+    public function aVariableOfTheProcessMayHaveTheNameOfAHeader(): void
+    {
+        putenv('HTTP_KC_PORT=process');
+        $_SERVER['HTTP_KC_PORT'] = 'header';
+        $this->createEnvFile('.env', "HTTP_KC_PORT=file\nKC_REF=\${HTTP_KC_PORT}");
+
+        $dotenv = new Dotenv($this->fixturesDir, new DotenvConfiguration(loadMode: LoadMode::SkipExisting));
+        $dotenv->load();
+        $dotenv->required('HTTP_KC_PORT');
+
+        self::assertSame('process', $dotenv->get('KC_REF'));
+        self::assertSame('process', env('HTTP_KC_PORT'));
+        self::assertArrayNotHasKey('HTTP_KC_PORT', $dotenv->variables());
+
+        $this->expectException(ImmutableException::class);
+        new Dotenv($this->fixturesDir)->load();
     }
 
     // ── Values validation sees ───────────────────────────────────────────

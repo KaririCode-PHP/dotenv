@@ -138,6 +138,8 @@ vendor/bin/kariricode-dotenv decrypt [file=.env] [--key=<hex64>] [--output=<file
 
 The key comes from `--key`, else `DOTENV_PRIVATE_KEY` (`$_SERVER`, `$_ENV` or `getenv()`); no key is ever generated. Each decrypted value is written so the parser reads it back byte-for-byte: single quotes (literal) unless it contains `'` or a line break, otherwise double quotes with `\\`, `\"`, `\$`, `\n` and `\r` escaped.
 
+Only the owner may read the file that it writes (mode 0600), also when a file with another mode was there. When the mode cannot be set, because the file belongs to another user, nothing is written. A stream such as `--output=php://stdout` has no mode.
+
 ```
 ✓ Decrypted 5 value(s) in secrets.env
 ```
@@ -162,7 +164,7 @@ Loads the project with `bootEnv()` and writes the cache (ADR-005). When `DOTENV_
 ✓ Cache written to /app/.env.cache.php (4 variable(s), environment: staging)
 ```
 
-An application reuses this cache only when it boots the same way: it calls `bootEnv()`, requests the same environment (argument, `environmentName`, or process `APP_ENV`), and can decrypt it if it was written encrypted. In practice, run `cache:dump` with the same `APP_ENV` in the process — or the same `--env` — that the application will see. Any mismatch, or any change to a cascade file, makes the application parse the files instead (never serve wrong values).
+An application reuses this cache only when it boots the same way: it calls `bootEnv()`, requests the same environment (argument, `environmentName`, or process `APP_ENV`), and has the key that it was written with, if any. In practice, run `cache:dump` with the same `APP_ENV` in the process — or the same `--env` — that the application will see. Any mismatch, or any change to a cascade file, makes the application parse the files instead (never serve wrong values).
 
 ### 4.6 `cache:clear`
 

@@ -4,6 +4,10 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- `Encryptor::keyId()` gives the identifier of the key in use, the one that `keygen` prints. It does not tell the key.
+
 ### Changed
 
 - A schema file with a line that starts with `[` and is no header, such as `[DB_PORT`, is refused with ENV_2732 and the
@@ -15,6 +19,11 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   narrower configuration, it lacked variables without an error. Dump the cache again after the update; until then the
   files are parsed.
 - A UTF-8 byte order mark at the start of a schema file no longer hides its first section.
+- A production cache that was written with another key is ignored, and the files are parsed, as for any other cache that
+  does not match. After a change of the key, every load failed with ENV_2752 until somebody deleted the cache. A cache
+  file that was cut short, for example by an interrupted copy, is ignored too; it stopped the load with a PHP
+  `ParseError`. In `variables()` and `debug()` the source of a value is `cache` only when the cache was used: if it
+  names a file, dump the cache again. With the right key, a value that does not open still stops the load.
 
 ### Security
 
@@ -26,6 +35,17 @@ All notable changes to `kariricode/dotenv`. Format: [Keep a Changelog](https://k
   default permissions of the process. **If the user who deploys is not the one who runs the application**, the
   application may no longer read the cache, and parses the files at each request: dump the cache as the user of the
   application, or give that user the right to read the files.
+- A request header can no longer set a variable. PHP stores the header `Proxy` in `$_SERVER` as `HTTP_PROXY`, so under
+  `SkipExisting` a client could replace the `HTTP_PROXY` of the file, and in every mode `${HTTP_PROXY}`, `required()`,
+  `validate()` and `env()` accepted the header; under `Immutable` it stopped the load. A name that starts with `HTTP_`
+  now comes from the files, from the process itself or from `$_ENV`. **If your code writes such a variable only in
+  `$_SERVER`**, write it in `$_ENV`; with `populateEnv: false`, read it with `get()`. The value of the file takes the
+  place of the header in `$_SERVER` in every mode, as it did under `Overwrite`: rename a variable that has the name of a
+  header your application reads, such as `HTTP_HOST`.
+- `decrypt` leaves a file that only its owner may read. It created the file for everyone to read, or kept the mode of
+  the one that was there, so other users of the machine could read the secrets. **If another user runs the
+  application**, give that user the right to read the file after you decrypt it. Files that an earlier release decrypted
+  keep their mode: restrict them yourself (`chmod 600`).
 - `debug` masks a value that the process supplies when a file ever stores that name encrypted, not only in its last
   definition.
 - A tool that dumps the objects in the arguments of a stack trace no longer finds the lines of the file in them.

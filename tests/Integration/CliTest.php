@@ -10,6 +10,7 @@ use KaririCode\Dotenv\Dotenv;
 use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\Test;
 
 /**
@@ -48,6 +49,51 @@ final class CliTest extends IntegrationTestCase
             $parser->parse($original),
             $parser->parse((string) file_get_contents($this->fixturesDir . '/.env.dec')),
         );
+    }
+
+    /** @return iterable<string, array{string, int|null}> the output, and its mode when it is there before */
+    public static function outputsOfDecrypt(): iterable
+    {
+        yield 'the file itself' => ['.env', 0o644];
+        yield 'a new file' => ['.env.plain', null];
+        yield 'another file that everyone may read' => ['.env.plain', 0o666];
+        yield 'a file that the owner already has alone' => ['.env.plain', 0o600];
+    }
+
+    /** The file was created for everyone to read, and one that everyone could read stayed so. */
+    #[DataProvider('outputsOfDecrypt')]
+    #[Group('fail-closed')]
+    #[RequiresOperatingSystemFamily('Linux')]
+    #[Test]
+    public function onlyTheOwnerMayReadWhatDecryptWrites(string $output, ?int $mode): void
+    {
+        $key = $this->generateKey();
+        $this->createEnvFile('.env', 'A="' . new Encryptor($key)->encrypt('hunter2', 'A') . '"');
+        $path = $this->fixturesDir . '/' . $output;
+
+        if ($mode !== null) {
+            touch($path);
+            chmod($path, $mode);
+        }
+
+        [$code, , $err] = $this->runCli(['decrypt', '.env', "--key={$key}", "--output={$output}"]);
+
+        self::assertSame([0, ''], [$code, $err]);
+        self::assertStringContainsString('hunter2', (string) file_get_contents($path));
+        self::assertSame(0o600, (int) fileperms($path) & 0o777);
+    }
+
+    /** A stream has no mode that decrypt could set. */
+    #[Test]
+    public function decryptCanPrintTheFile(): void
+    {
+        $key = $this->generateKey();
+        $this->createEnvFile('.env', 'A="' . new Encryptor($key)->encrypt('hunter2', 'A') . '"');
+
+        [$code, $out, $err] = $this->runCli(['decrypt', '.env', "--key={$key}", '--output=php://stdout']);
+
+        self::assertSame([0, ''], [$code, $err]);
+        self::assertStringContainsString("A='hunter2'", $out);
     }
 
     #[Group('fail-closed')]

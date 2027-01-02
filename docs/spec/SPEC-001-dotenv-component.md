@@ -37,6 +37,7 @@ Dotenv (façade, Entity)
 ├── DotenvParser            .env text → name ⇒ string (quotes, escapes, interpolation)
 │   ├── InterpolationContext  inherited / locked values, decryption filter
 │   └── ReferenceResolver     value of each reference; names built from an encrypted value
+├── ProcessEnvironment      variables the process holds, without the headers of a request
 ├── Encryptor               AES-256-GCM per value
 ├── TypeSystem              detectors (priority) → casters
 ├── VariableProcessor[]     glob-matched post-processing
@@ -87,7 +88,7 @@ The same pipeline runs for values read from the cache, so processors, custom typ
 | Category | PHP declaration | Classes |
 |---|---|---|
 | Value Object | `final readonly class` | `DotenvConfiguration`, `EnvironmentVariable`, `KeyPair`, `CacheSnapshot`, `EnvEntry`, `CipherResult`, `InterpolationContext`, `ValueContext` |
-| Stateless service | `final readonly class` | `DotenvParser`, `SchemaParser`, `Encryptor`, `EnvFileScanner`, `EnvFileCipher`, `PhpFileCache`, all detectors, casters, processors and rules |
+| Stateless service | `final readonly class` | `DotenvParser`, `SchemaParser`, `Encryptor`, `EnvFileScanner`, `EnvFileCipher`, `PhpFileCache`, `ProcessEnvironment`, all detectors, casters, processors and rules |
 | Entity | `final class` | `Dotenv` (load state), `TypeSystem` (detector registry), `EnvironmentValidator` (rule builder), `ReferenceResolver` (the references of one file) |
 | Exception | marker interface + `final` leaves on the kariricode/exception family bases | see §5 |
 | Bridge | `final readonly class` | `Integration\DotenvEnvironmentResolver` (ADR-011) |
@@ -166,6 +167,8 @@ rule of this section a tool can check.
 | File encryption fidelity | `EnvFileCipher` guarantees the application loads identical values before and after `encrypt`/`decrypt`. |
 | `.env.example` generation | Names only; multiline values are dropped entirely. |
 | Terminal output | `debug` masks encrypted values, and values that refer to one, unless `--reveal`. |
+| Decrypted files | Only the owner may read the file that `decrypt` writes. |
+| Headers of a request | A name that starts with `HTTP_` never takes its value from the request (ADR-006). |
 | Stack traces | Parameters that receive a value, a file's content or a key carry `#[\SensitiveParameter]`. |
 | Path safety | Environment names must match `[A-Za-z0-9][A-Za-z0-9_-]*` before they become file names. |
 
@@ -206,7 +209,7 @@ The package requires kariricode/contract and kariricode/exception only. Consumer
 | (root) | 2 | `Dotenv` façade, `env()` helper |
 | Core/Cache/ | 2 | `PhpFileCache`, `CacheSnapshot` |
 | Contract/ | 4 | Extension interfaces |
-| Core/ | 5 | Parser, value context, interpolation context, scanner, entry |
+| Core/ | 7 | Parser, value context, interpolation context, reference resolver, process environment, scanner, entry |
 | Enum/ | 2 | `LoadMode`, `ValueType` |
 | Exception/ | 10 | Marker interface, `EnvCode`, 8 exceptions |
 | Integration/ | 1 | `DotenvEnvironmentResolver` |
@@ -216,9 +219,9 @@ The package requires kariricode/contract and kariricode/exception only. Consumer
 | Core/Type/ | 13 | Type system, 6 detectors, 6 casters |
 | Core/Validation/ | 11 | Validator + 10 rules |
 | ValueObject/ | 2 | Configuration, variable |
-| **Total src** | **61** | |
+| **Total src** | **63** | |
 
-Tests: 28 files in three suites — unit, integration (real files in a
+Tests: 37 files in three suites — unit, integration (real files in a
 temporary directory, the CLI as a process) and conformance.
 
 ---

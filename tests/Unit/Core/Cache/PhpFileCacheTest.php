@@ -149,6 +149,26 @@ final class PhpFileCacheTest extends TestCase
         self::assertNull($this->cache->load($path));
     }
 
+    /** A copy that stopped half-way, or a file that lost its tail in a crash. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function aFileCutAtAnyByteIsIgnoredWithoutOutput(): void
+    {
+        $path = $this->tempDir . '/.env.cache.php';
+        $this->cache->dump($path, new CacheSnapshot('load', null, null, [], ['A' => '1']));
+        $content = (string) file_get_contents($path);
+        $this->expectOutputString('');
+
+        // The last two bytes are ";" and a line break; without the line break alone the file is complete.
+        for ($length = 0; $length <= strlen($content) - 2; ++$length) {
+            // One file per case: OPcache may keep a compiled file rewritten within a second.
+            $cut = $this->tempDir . '/cut-' . $length . '.php';
+            file_put_contents($cut, substr($content, 0, $length));
+
+            self::assertNull($this->cache->load($cut), substr($content, 0, $length));
+        }
+    }
+
     // ── Clear ────────────────────────────────────────────────────────────
 
     #[Test]

@@ -22,8 +22,7 @@ use KaririCode\Dotenv\Core\Security\Encryptor;
  *
  * Thread-safety: mutable; used by the one call that built it.
  *
- * Side effects: resolve() reads $_ENV and $_SERVER; define() changes this
- * object.
+ * Side effects: resolve() reads the process; define() changes this object.
  *
  * Example:
  *
@@ -113,15 +112,16 @@ final class ReferenceResolver
             return $this->context->inherited[$name];
         }
 
-        $env = $_ENV[$name] ?? $_SERVER[$name] ?? null;
+        /** @var mixed $value a superglobal may hold any value; Psalm reports MixedAssignment for any mixed value (E-077). */
+        $value = new ProcessEnvironment()->superglobal($name);
 
-        if (!is_string($env)) {
+        if (!is_string($value)) {
             return null;
         }
 
         $this->processNames[$name] = true;
 
-        return $env;
+        return $value;
     }
 
     private function sameFileValue(string $name, #[\SensitiveParameter] string $value): string

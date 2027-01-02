@@ -187,7 +187,7 @@ When disabled:
 
 ## 7. The `env()` Helper
 
-The global `env()` function resolves variables from `$_ENV` → `$_SERVER` → `getenv()` and applies the default `TypeSystem` pipeline. It maintains a static `TypeSystem` instance for the lifetime of the request.
+The global `env()` function resolves variables from `$_ENV` → `$_SERVER` → `getenv()` and applies the default `TypeSystem` pipeline. A name that starts with `HTTP_` is never read from the request (ADR-006). Each call builds its own `TypeSystem` (ADR-009).
 
 ```php
 // illustrative — a fragment of a larger file

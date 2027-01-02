@@ -149,6 +149,12 @@ final readonly class Encryptor
         return $plaintext;
     }
 
+    /** The identifier of the key, which KeyPair::$publicId and `keygen` show; it does not tell the key. */
+    public function keyId(): string
+    {
+        return KeyPair::fromPrivateKey(bin2hex($this->key))->publicId;
+    }
+
     public static function isEncrypted(string $value): bool
     {
         return str_starts_with($value, self::PREFIX);

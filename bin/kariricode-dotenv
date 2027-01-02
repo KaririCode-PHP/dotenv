@@ -248,7 +248,7 @@ function commandDecrypt(array $positional, array $options): int
     $result = new EnvFileCipher(new Encryptor($key))->decrypt(readFile($file));
     $output = option($options, 'output') ?? $file;
 
-    if (file_put_contents($output, $result->content) === false) {
+    if (!writeForTheOwner($output, $result->content)) {
         stderr("✗ Cannot write {$output}");
 
         return 1;
@@ -549,6 +549,21 @@ function readFile(string $path): string
     }
 
     return $content;
+}
+
+/**
+ * Writes text that only the owner of the file may read, such as decrypted
+ * values. The mode is set before the text is written; a stream has none.
+ */
+function writeForTheOwner(string $path, string $content): bool
+{
+    $previous = umask(0o077);
+
+    try {
+        return (!is_file($path) || chmod($path, 0o600)) && file_put_contents($path, $content) !== false;
+    } finally {
+        umask($previous);
+    }
 }
 
 /**
